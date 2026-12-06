@@ -82,10 +82,10 @@ describe('StaffPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'جاهز' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'جاهز' })).toBeNull());
-    expect(screen.getByText('جاهز', { selector: '.row__status' })).toBeTruthy();
+    expect(screen.getByText('جاهز', { selector: '.order__status' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'تم التسليم' }));
-    await waitFor(() => expect(screen.getByText('لا توجد طلبات مفتوحة.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('ما في طلبات مفتوحة')).toBeTruthy());
   });
 
   it('reflects live status changes from the socket', async () => {
@@ -95,6 +95,6 @@ describe('StaffPage', () => {
     render(<StaffPage />);
     await screen.findByText('قيد التحضير');
     socketHandlers['order:status'](order({ status: 'ready' }));
-    expect(await screen.findByText('جاهز', { selector: '.row__status' })).toBeTruthy();
+    expect(await screen.findByText('جاهز', { selector: '.order__status' })).toBeTruthy();
   });
 });

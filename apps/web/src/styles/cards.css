@@ -1,0 +1,15 @@
+/* White rounded card shared by the staff and stats screens. */
+.card {
+  background: #fff;
+  border: 2px solid var(--doori-aqua-100);
+  border-radius: var(--doori-radius);
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

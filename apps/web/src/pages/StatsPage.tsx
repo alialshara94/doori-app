@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
+import '../styles/cards.css';
 import '../styles/stats.css';
 import { DEVICE_LABEL, pct, REACH_VERDICT, SCAN_VERDICT, seconds, VERDICT_TEXT, type Verdict } from './statsFormat';
 

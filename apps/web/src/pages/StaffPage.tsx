@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { io } from 'socket.io-client';
 import { api, customerUrl, type Order } from '../api';
-import { applyOrderUpdate } from './staffOrders';
+import '../styles/cards.css';
+import '../styles/staff.css';
+import { applyOrderUpdate, waitText } from './staffOrders';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
 export default function StaffPage() {
@@ -13,6 +15,13 @@ export default function StaffPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Keep "قبل 3 د" fresh without refetching.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const load = useCallback(() => {
     api
@@ -95,25 +104,35 @@ export default function StaffPage() {
   }
 
   return (
-    <main className="page staff" dir="rtl" lang="ar">
+    <main className="staff" dir="rtl" lang="ar">
       <header className="staff__header">
-        <img src="/doori-horizontal-color.svg" alt="دوري" height={40} />
-        <span className={`live${live ? ' live--on' : ''}`}>{live ? 'متصل' : 'غير متصل'}</span>
+        <img src="/doori-horizontal-color.svg" alt="دوري" height={36} />
+        <span className={`live${live ? ' live--on' : ''}`}>
+          <span className="live__dot" aria-hidden="true" />
+          {live ? 'متصل' : 'غير متصل'}
+        </span>
       </header>
 
-      <form className="staff__create" onSubmit={onCreate}>
-        <input
-          aria-label="رقم الطلب"
-          placeholder="رقم الطلب"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={16}
-          value={number}
-          onChange={(e) => setNumber(e.target.value)}
-        />
-        <button type="submit" className="btn btn--primary" disabled={busy || !number.trim()}>
-          أنشئ
-        </button>
+      <h1>
+        الكاونتر <span aria-hidden="true">☕</span>
+      </h1>
+
+      <form className="card create" onSubmit={onCreate}>
+        <label htmlFor="order-number">رقم الطلب</label>
+        <div className="create__row">
+          <input
+            id="order-number"
+            placeholder="مثال: 47"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={16}
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+          />
+          <button type="submit" className="btn btn--primary btn--big" disabled={busy || !number.trim()}>
+            أنشئ
+          </button>
+        </div>
       </form>
 
       {error && (
@@ -123,40 +142,62 @@ export default function StaffPage() {
       )}
 
       {latest && (
-        <section className="staff__qr" aria-label="رمز الطلب">
-          <p className="muted">اطلب من الزبون مسح الرمز</p>
-          <div className="order-number order-number--sm">{latest.displayNumber}</div>
-          {qr ? <img src={qr} alt={`رمز QR للطلب ${latest.displayNumber}`} width={320} height={320} /> : <p>…</p>}
+        <section className="card qr" aria-label="رمز الطلب">
+          <p className="qr__tag">تم إنشاء الطلب ✓</p>
+          <div className="qr__number">{latest.displayNumber}</div>
+          <p className="muted qr__hint">اطلب من الزبون مسح الرمز</p>
+          <div className="qr__code">
+            {qr ? <img src={qr} alt={`رمز QR للطلب ${latest.displayNumber}`} width={320} height={320} /> : <p>…</p>}
+          </div>
           <button type="button" className="btn" onClick={() => setLatest(null)}>
             إغلاق
           </button>
         </section>
       )}
 
-      <section className="staff__list" aria-label="الطلبات المفتوحة">
-        <h2>الطلبات المفتوحة ({orders.length})</h2>
-        {orders.length === 0 && <p className="muted">لا توجد طلبات مفتوحة.</p>}
-        <ul>
-          {orders.map((o) => (
-            <li key={o.id} className={`row${o.status === 'ready' ? ' row--ready' : ''}`}>
-              <span className="row__number">{o.displayNumber}</span>
-              <span className="row__status">{o.status === 'ready' ? 'جاهز' : 'قيد التحضير'}</span>
-              <span className="row__actions">
-                {o.status === 'created' && (
-                  <button type="button" className="btn btn--ready" onClick={() => void act(o, 'ready')}>
-                    جاهز
+      <section aria-label="الطلبات المفتوحة">
+        <div className="orders__head">
+          <h2>الطلبات المفتوحة ({orders.length})</h2>
+        </div>
+
+        {orders.length === 0 ? (
+          <div className="card empty">
+            <span className="empty__icon" aria-hidden="true">
+              ☕
+            </span>
+            <p>
+              <strong>ما في طلبات مفتوحة</strong>
+            </p>
+            <p className="muted">أنشئ طلباً جديداً من الأعلى.</p>
+          </div>
+        ) : (
+          <ul className="orders">
+            {orders.map((o) => (
+              <li key={o.id} className={`card order${o.status === 'ready' ? ' order--ready' : ''}`}>
+                <div className="order__top">
+                  <span className="order__number">{o.displayNumber}</span>
+                  <span className="order__status">{o.status === 'ready' ? 'جاهز' : 'قيد التحضير'}</span>
+                </div>
+                <p className="muted order__time">
+                  {o.status === 'ready' && o.readyAt ? `جاهز ${waitText(o.readyAt, now)}` : waitText(o.createdAt, now)}
+                </p>
+                <div className="order__actions">
+                  {o.status === 'created' && (
+                    <button type="button" className="btn btn--ready" onClick={() => void act(o, 'ready')}>
+                      جاهز
+                    </button>
+                  )}
+                  <button type="button" className="btn" onClick={() => void act(o, 'collected')}>
+                    تم التسليم
                   </button>
-                )}
-                <button type="button" className="btn" onClick={() => void act(o, 'collected')}>
-                  تم التسليم
-                </button>
-                <button type="button" className="btn btn--link" onClick={() => setLatest(o)}>
+                </div>
+                <button type="button" className="btn btn--link order__more" onClick={() => setLatest(o)}>
                   QR
                 </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   );

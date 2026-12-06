@@ -67,15 +67,6 @@ body:has(.stats) {
   margin: 0;
 }
 
-.card {
-  background: #fff;
-  border: 2px solid var(--doori-aqua-100);
-  border-radius: var(--doori-radius);
-  padding: 18px;
-  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
 .stats .card:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(16, 42, 67, 0.1);
@@ -253,7 +244,6 @@ body:has(.stats) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stats .card,
   .bar__fill {
     transition: none;
   }
