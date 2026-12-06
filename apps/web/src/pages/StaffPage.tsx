@@ -104,6 +104,9 @@ export default function StaffPage() {
     }
   }
 
+  const preparing = orders.filter((o) => o.status === 'created');
+  const ready = orders.filter((o) => o.status === 'ready');
+
   return (
     <main className="staff" dir="rtl" lang="ar">
       <header className="staff__header">
@@ -143,17 +146,25 @@ export default function StaffPage() {
       )}
 
       {latest && (
-        <section className="card qr" aria-label="رمز الطلب">
-          <p className="qr__tag">تم إنشاء الطلب ✓</p>
-          <div className="qr__number">{latest.displayNumber}</div>
-          <p className="muted qr__hint">اطلب من الزبون مسح الرمز</p>
-          <div className="qr__code">
-            {qr ? <img src={qr} alt={`رمز QR للطلب ${latest.displayNumber}`} width={320} height={320} /> : <p>…</p>}
-          </div>
-          <button type="button" className="btn" onClick={() => setLatest(null)}>
-            إغلاق
-          </button>
-        </section>
+        <div className="modal" onClick={() => setLatest(null)}>
+          <section
+            className="card qr"
+            role="dialog"
+            aria-modal="true"
+            aria-label="رمز الطلب"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="qr__tag">طلب {latest.displayNumber}</p>
+            <div className="qr__number">{latest.displayNumber}</div>
+            <div className="qr__code">
+              {qr ? <img src={qr} alt={`رمز QR للطلب ${latest.displayNumber}`} width={320} height={320} /> : <p>…</p>}
+            </div>
+            <p className="muted qr__hint">اطلب من الزبون مسح الرمز بكاميرا هاتفه</p>
+            <button type="button" className="btn btn--primary" onClick={() => setLatest(null)} autoFocus>
+              تمام، إغلاق
+            </button>
+          </section>
+        </div>
       )}
 
       <section aria-label="الطلبات المفتوحة">
@@ -172,32 +183,48 @@ export default function StaffPage() {
             <p className="muted">أنشئ طلباً جديداً من الأعلى.</p>
           </div>
         ) : (
-          <ul className="orders">
-            {orders.map((o) => (
-              <li key={o.id} className={`card order${o.status === 'ready' ? ' order--ready' : ''}`}>
-                <div className="order__top">
-                  <span className="order__number">{o.displayNumber}</span>
-                  <span className="order__status">{o.status === 'ready' ? 'جاهز' : 'قيد التحضير'}</span>
-                </div>
-                <p className="muted order__time">
-                  {o.status === 'ready' && o.readyAt ? `جاهز ${waitText(o.readyAt, now)}` : waitText(o.createdAt, now)}
-                </p>
-                <div className="order__actions">
-                  {o.status === 'created' && (
-                    <button type="button" className="btn btn--ready" onClick={() => void act(o, 'ready')}>
-                      جاهز
+          <>
+            <div className="summary" aria-label="ملخص">
+              <span className="chip">قيد التحضير <b>{preparing.length}</b></span>
+              <span className="chip chip--ready">جاهز للاستلام <b>{ready.length}</b></span>
+            </div>
+            {[
+              { title: 'قيد التحضير', list: preparing },
+              { title: 'جاهزة للاستلام', list: ready },
+            ]
+              .filter((g) => g.list.length > 0)
+              .map(({ title, list }) => (
+                <div key={title} className="group">
+                  <h3>{title}</h3>
+                  <ul className="orders">
+                    {list.map((o) => (
+                  <li key={o.id} className={`card order${o.status === 'ready' ? ' order--ready' : ''}`}>
+                    <div className="order__top">
+                      <span className="order__number">{o.displayNumber}</span>
+                      <span className="order__status">{o.status === 'ready' ? 'جاهز' : 'قيد التحضير'}</span>
+                    </div>
+                    <p className="muted order__time">
+                      {o.status === 'ready' && o.readyAt ? `جاهز ${waitText(o.readyAt, now)}` : waitText(o.createdAt, now)}
+                    </p>
+                    <div className="order__actions">
+                      {o.status === 'created' && (
+                        <button type="button" className="btn btn--ready" onClick={() => void act(o, 'ready')}>
+                          جاهز
+                        </button>
+                      )}
+                      <button type="button" className="btn" onClick={() => void act(o, 'collected')}>
+                        تم التسليم
+                      </button>
+                    </div>
+                    <button type="button" className="btn btn--link order__more" onClick={() => setLatest(o)}>
+                      QR
                     </button>
-                  )}
-                  <button type="button" className="btn" onClick={() => void act(o, 'collected')}>
-                    تم التسليم
-                  </button>
+                  </li>
+                ))}
+                  </ul>
                 </div>
-                <button type="button" className="btn btn--link order__more" onClick={() => setLatest(o)}>
-                  QR
-                </button>
-              </li>
-            ))}
-          </ul>
+              ))}
+          </>
         )}
       </section>
     </main>

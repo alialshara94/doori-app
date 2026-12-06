@@ -93,7 +93,7 @@ describe('StaffPage', () => {
       Promise.resolve(url === '/api/orders/open' ? json([order()]) : json({ publicWebUrl: 'x' })),
     );
     render(<StaffPage />);
-    await screen.findByText('قيد التحضير');
+    await screen.findByText('قيد التحضير', { selector: '.order__status' });
     socketHandlers['order:status'](order({ status: 'ready' }));
     expect(await screen.findByText('جاهز', { selector: '.order__status' })).toBeTruthy();
   });
