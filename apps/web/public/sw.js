@@ -13,8 +13,20 @@ self.addEventListener('push', (event) => {
   }
 
   const title = data.title || 'طلبك جاهز!';
+  const token = ((data.url || '').match(/^\/o\/([A-Za-z0-9]+)/) || [])[1];
+
+  // Tell the server the notification really reached the phone (pilot metric "push_shown").
+  const report = token
+    ? fetch(`/api/orders/by-token/${token}/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'push_shown', channel: 'push' }),
+        keepalive: true,
+      }).catch(() => undefined)
+    : Promise.resolve();
+
   event.waitUntil(
-    self.registration.showNotification(title, {
+    Promise.all([report, self.registration.showNotification(title, {
       body: data.body || '',
       tag: data.tag || 'doori-order',
       renotify: true,
@@ -25,7 +37,7 @@ self.addEventListener('push', (event) => {
       icon: '/icon.png',
       badge: '/icon.png',
       data: { url: data.url || '/' },
-    }),
+    })]),
   );
 });
 

@@ -55,6 +55,13 @@ async function enable() {
   await screen.findByText(/التنبيه مفعّل/);
 }
 
+function eventCalls(): Array<{ type: string; ok?: boolean }> {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([url]) => String(url).endsWith('/events'))
+    .map(([, init]) => JSON.parse((init as RequestInit).body as string));
+}
+
 describe('CustomerPage alerts', () => {
   it('joins the order room over the socket', async () => {
     render(<CustomerPage token={TOKEN} />);
@@ -114,6 +121,50 @@ describe('CustomerPage alerts', () => {
     render(<CustomerPage token={TOKEN} />);
     fireEvent.click(await screen.findByRole('button', { name: 'فعّل التنبيه' }));
     expect(await screen.findByText(/تعذّر التفعيل/)).toBeTruthy();
+  });
+
+  it('reports scanned once, then enabled and push_permission', async () => {
+    sessionStorage.clear();
+    render(<CustomerPage token={TOKEN} />);
+    await enable();
+    const types = eventCalls().map((e) => e.type);
+    expect(types.filter((x) => x === 'scanned')).toHaveLength(1);
+    expect(eventCalls()).toContainEqual({ type: 'enabled', ok: true });
+    expect(eventCalls()).toContainEqual({ type: 'push_permission', ok: true });
+  });
+
+  it('reports a denied permission as ok=false', async () => {
+    sessionStorage.clear();
+    enablePush.mockResolvedValue('denied');
+    render(<CustomerPage token={TOKEN} />);
+    await enable();
+    expect(eventCalls()).toContainEqual({ type: 'push_permission', ok: false });
+  });
+
+  it('reports ring_started once, and the answer to "did you hear it?"', async () => {
+    sessionStorage.clear();
+    render(<CustomerPage token={TOKEN} />);
+    await enable();
+    await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
+    act(() => handlers['order:status'](order({ status: 'ready' })));
+    await waitFor(() => expect(ringer.start).toHaveBeenCalled());
+    expect(eventCalls().filter((e) => e.type === 'ring_started')).toHaveLength(1);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'استلمت' }));
+    expect(await screen.findByText('هل سمعت الرنين؟')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'سمعته 👍' }));
+    expect(eventCalls()).toContainEqual({ type: 'customer_heard', ok: true });
+    expect(await screen.findByText(/شكراً لك/)).toBeTruthy();
+  });
+
+  it('does not ask "did you hear it?" if the alert was never enabled', async () => {
+    sessionStorage.clear();
+    render(<CustomerPage token={TOKEN} />);
+    await screen.findByText('47');
+    await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
+    act(() => handlers['order:status'](order({ status: 'ready' })));
+    fireEvent.click(await screen.findByRole('button', { name: 'استلمت' }));
+    expect(screen.queryByText('هل سمعت الرنين؟')).toBeNull();
   });
 
   it('releases the wake lock once the order is collected', async () => {

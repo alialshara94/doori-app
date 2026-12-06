@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { Prisma, type Order, type OrderStatus } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrdersGateway } from './orders.gateway.js';
+import { EventsService } from '../events/events.service.js';
 import { PushService } from './push.service.js';
 import { generateToken } from './token.js';
 
@@ -26,6 +27,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly gateway: OrdersGateway,
     private readonly push: PushService,
+    private readonly events: EventsService,
   ) {}
 
   async create(displayNumberInput: unknown): Promise<PublicOrder> {
@@ -95,6 +97,13 @@ export class OrdersService {
     // WebSocket and Web Push go out in parallel. A push failure must never
     // fail the transition: the staff tap has already succeeded.
     this.gateway.emitStatus(result);
+    if (to === 'collected') {
+      void this.events.record({
+        orderId: order.id,
+        type: 'collected',
+        latencyMs: order.readyAt && order.collectedAt ? order.collectedAt.getTime() - order.readyAt.getTime() : null,
+      });
+    }
     if (to === 'ready') {
       void this.push.sendReady(result).catch((err: unknown) => this.logger.warn(`Push failed: ${String(err)}`));
     }

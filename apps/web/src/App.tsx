@@ -4,6 +4,7 @@ import { matchRoute } from './router';
 
 // Staff code (QR + socket client) is split out so the customer page stays light.
 const StaffPage = lazy(() => import('./pages/StaffPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
 
 export function App({ pathname = window.location.pathname }: { pathname?: string }) {
   const route = matchRoute(pathname);
@@ -14,6 +15,12 @@ export function App({ pathname = window.location.pathname }: { pathname?: string
       return (
         <Suspense fallback={<p className="page muted">جارٍ التحميل…</p>}>
           <StaffPage />
+        </Suspense>
+      );
+    case 'stats':
+      return (
+        <Suspense fallback={<p className="page muted">جارٍ التحميل…</p>}>
+          <StatsPage />
         </Suspense>
       );
     default:

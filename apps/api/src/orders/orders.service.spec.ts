@@ -3,6 +3,7 @@ import { Prisma, type Order } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { OrdersGateway } from './orders.gateway.js';
 import { OrdersService } from './orders.service.js';
+import type { EventsService } from '../events/events.service.js';
 import type { PushService } from './push.service.js';
 import { isValidToken } from './token.js';
 
@@ -31,8 +32,9 @@ function setup() {
   const prisma = { order } as unknown as PrismaService;
   const gateway = { emitStatus: vi.fn() } as unknown as OrdersGateway & { emitStatus: ReturnType<typeof vi.fn> };
   const push = { sendReady: vi.fn().mockResolvedValue({ sent: 1, failed: 0 }) };
-  const service = new OrdersService(prisma, gateway, push as unknown as PushService);
-  return { service, order, gateway, push };
+  const events = { record: vi.fn().mockResolvedValue(undefined) };
+  const service = new OrdersService(prisma, gateway, push as unknown as PushService, events as unknown as EventsService);
+  return { service, order, gateway, push, events };
 }
 
 describe('OrdersService.create', () => {
@@ -144,6 +146,26 @@ describe('OrdersService push on ready', () => {
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
     await service.markCollected(ID);
     expect(push.sendReady).not.toHaveBeenCalled();
+  });
+});
+
+describe('OrdersService events', () => {
+  it('records a collected event with the wait since ready', async () => {
+    const { service, order, events } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(
+      makeOrder({ status: 'collected', readyAt: new Date(1_000), collectedAt: new Date(61_000) }),
+    );
+    await service.markCollected(ID);
+    expect(events.record).toHaveBeenCalledWith({ orderId: ID, type: 'collected', latencyMs: 60_000 });
+  });
+
+  it('does not record collected when marking ready', async () => {
+    const { service, order, events } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
+    await service.markReady(ID);
+    expect(events.record).not.toHaveBeenCalled();
   });
 });
 

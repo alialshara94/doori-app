@@ -10,6 +10,23 @@ export interface Order {
   collectedAt: string | null;
 }
 
+export type ClientEventType = 'scanned' | 'enabled' | 'push_permission' | 'ring_started' | 'customer_heard';
+
+export interface ChannelStat {
+  attempts: number;
+  delivered: number;
+  rate: number | null;
+  avgLatencyMs: number | null;
+}
+export type DeviceKey = 'ios' | 'android' | 'huawei' | 'other';
+export interface Stats {
+  generatedAt: string;
+  funnel: { orders: number; scanned: number; enabled: number; readyEnabled: number; delivered: number };
+  rates: { scan: number | null; enable: number | null; reach: number | null };
+  heard: { yes: number; no: number };
+  byDevice: Record<DeviceKey, { orders: number; push: ChannelStat; page: ChannelStat }>;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -36,6 +53,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(subscription),
     }),
+  stats: () => request<Stats>('/stats'),
+  /** Fire-and-forget: reporting an event must never disturb the customer. */
+  trackEvent: (token: string, event: { type: ClientEventType; channel?: 'push' | 'page'; ok?: boolean }): Promise<void> =>
+    fetch(`/api/orders/by-token/${encodeURIComponent(token)}/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+      keepalive: true,
+    }).then(
+      () => undefined,
+      () => undefined,
+    ),
   config: () => request<{ publicWebUrl: string }>('/config'),
   listOpen: () => request<Order[]>('/orders/open'),
   createOrder: (displayNumber: string) =>

@@ -248,3 +248,27 @@ h2,
     background: var(--doori-coral-300);
   }
 }
+
+/* ---------- Customer page: brand + friendly card ---------- */
+.brand {
+  margin-bottom: 8px;
+}
+
+.card__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.page--customer .card {
+  background: #fff;
+  border: 2px solid var(--doori-aqua-200);
+  border-radius: var(--doori-radius);
+  padding: 16px 20px;
+  max-width: 28rem;
+}
+
+.page--customer .card p {
+  margin: 0 0 10px;
+}

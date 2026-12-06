@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { sendNotification, setVapidDetails } from 'web-push';
+import { EventsService } from '../events/events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PublicOrder } from './orders.service.js';
 
@@ -28,7 +29,10 @@ export class PushService {
   private readonly logger = new Logger(PushService.name);
   private readonly publicKey: string | null;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsService,
+  ) {
     const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
     if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT) {
       setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
@@ -73,6 +77,7 @@ export class PushService {
     let failed = 0;
     await Promise.all(
       subs.map(async (s) => {
+        const started = Date.now();
         try {
           await sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -80,8 +85,24 @@ export class PushService {
             { TTL: 300, urgency: 'high' },
           );
           sent++;
+          await this.events.record({
+            orderId: order.id,
+            type: 'push_sent',
+            channel: 'push',
+            userAgent: s.userAgent,
+            ok: true,
+            latencyMs: Date.now() - started,
+          });
         } catch (err) {
           failed++;
+          await this.events.record({
+            orderId: order.id,
+            type: 'push_sent',
+            channel: 'push',
+            userAgent: s.userAgent,
+            ok: false,
+            latencyMs: Date.now() - started,
+          });
           const status = (err as { statusCode?: number }).statusCode;
           if (status === 404 || status === 410) {
             // The browser unsubscribed or the subscription expired.

@@ -1,6 +1,7 @@
 import { sendNotification } from 'web-push';
 import { parseSubscription, PushService } from './push.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { EventsService } from '../events/events.service.js';
 
 vi.mock('web-push', () => ({
   setVapidDetails: vi.fn(),
@@ -20,8 +21,9 @@ const order = {
 
 function setup() {
   const pushSubscription = { findMany: vi.fn(), deleteMany: vi.fn(), upsert: vi.fn() };
-  const service = new PushService({ pushSubscription } as unknown as PrismaService);
-  return { service, pushSubscription };
+  const events = { record: vi.fn().mockResolvedValue(undefined) };
+  const service = new PushService({ pushSubscription } as unknown as PrismaService, events as unknown as EventsService);
+  return { service, pushSubscription, events };
 }
 
 const ENV = { ...process.env };
@@ -86,6 +88,21 @@ describe('PushService', () => {
 
     await service.sendReady(order);
     expect(pushSubscription.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('records push_sent events with the phone user agent, ok or failed', async () => {
+    const { service, pushSubscription, events } = setup();
+    pushSubscription.findMany.mockResolvedValue([
+      { endpoint: 'https://a.example.com/1', p256dh: 'p', auth: 'a', userAgent: 'iPhone UA' },
+      { endpoint: 'https://b.example.com/2', p256dh: 'p', auth: 'a', userAgent: 'Android UA' },
+    ]);
+    vi.mocked(sendNotification).mockResolvedValueOnce({} as never).mockRejectedValueOnce({ statusCode: 503 });
+
+    await service.sendReady(order);
+
+    const recorded = events.record.mock.calls.map(([e]) => [e.type, e.channel, e.userAgent, e.ok]);
+    expect(recorded).toContainEqual(['push_sent', 'push', 'iPhone UA', true]);
+    expect(recorded).toContainEqual(['push_sent', 'push', 'Android UA', false]);
   });
 
   it('does nothing when VAPID keys are missing', async () => {

@@ -1,0 +1,263 @@
+/* Stats page: calm aqua background, white rounded cards, navy text.
+   Coral is NOT used here: it is reserved for the "ready" state and the ring. */
+.stats {
+  min-height: 100dvh;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding: 20px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+body:has(.stats) {
+  background: var(--doori-bg-soft);
+}
+
+.stats h1,
+.stats h2,
+.stats h3 {
+  margin: 0;
+  font-family: var(--doori-font-ar);
+  color: var(--doori-navy-500);
+}
+
+.stats h1 {
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+}
+
+.stats h2 {
+  font-size: 1.3rem;
+  margin-bottom: 10px;
+}
+
+.stats__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stats__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.stats a.btn {
+  text-decoration: none;
+  display: inline-block;
+}
+
+.stats__note {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--doori-radius);
+  background: var(--doori-aqua-100);
+  border: 2px dashed var(--doori-aqua-400);
+}
+
+.stats__note a {
+  color: var(--doori-link);
+  font-weight: 700;
+}
+
+.stats__foot {
+  text-align: center;
+  margin: 0;
+}
+
+.card {
+  background: #fff;
+  border: 2px solid var(--doori-aqua-100);
+  border-radius: var(--doori-radius);
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stats .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(16, 42, 67, 0.1);
+}
+
+/* ---- hero ---- */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.hero__text {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.hero__text p {
+  margin: 6px 0;
+}
+
+.ring {
+  --p: 0;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--doori-aqua-500) calc(var(--p) * 1%), var(--doori-aqua-100) 0);
+  position: relative;
+  flex: none;
+}
+
+.ring::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.ring__value {
+  position: relative;
+  font-family: var(--doori-font-ar);
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--doori-navy-500);
+}
+
+/* ---- chips (decision zones) ---- */
+.chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.chip--go {
+  background: var(--doori-aqua-500);
+  color: var(--doori-navy-500);
+}
+
+.chip--tweak {
+  background: var(--doori-navy-100);
+  color: var(--doori-navy-500);
+  border: 2px solid var(--doori-navy-300);
+}
+
+.chip--stop {
+  background: var(--doori-navy-500);
+  color: #fff;
+}
+
+.chip--none {
+  background: var(--doori-neutral-100);
+  color: var(--doori-neutral-600);
+}
+
+/* ---- KPI cards ---- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 14px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.kpi strong {
+  font-family: var(--doori-font-ar);
+  font-size: 2.4rem;
+  line-height: 1.1;
+  color: var(--doori-navy-500);
+}
+
+.kpi__sub {
+  font-size: 1.2rem;
+  color: var(--doori-neutral-500);
+}
+
+/* ---- bars ---- */
+.bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--doori-aqua-100);
+  overflow: hidden;
+}
+
+.bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--doori-aqua-500);
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.funnel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.funnel li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 3rem;
+  align-items: center;
+  gap: 12px;
+}
+
+.funnel strong {
+  font-size: 1.2rem;
+  text-align: end;
+}
+
+/* ---- devices ---- */
+.devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 14px;
+}
+
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.device header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.channel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.channel__head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.channel__head strong {
+  font-size: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats .card,
+  .bar__fill {
+    transition: none;
+  }
+  .stats .card:hover {
+    transform: none;
+  }
+}

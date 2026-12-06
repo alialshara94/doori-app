@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Order, type OrderStatus } from '../api';
 import { createRinger } from '../alerts/ringer';
 import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
@@ -24,6 +24,8 @@ export function CustomerPage({ token }: { token: string }) {
   const [alert, setAlert] = useState<AlertState>('off');
   const [push, setPush] = useState<PushResult | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [heard, setHeard] = useState<boolean | null>(null);
+  const rangFor = useRef<string | null>(null);
   const [ringer] = useState(createRinger);
   const [wakeLock] = useState(createWakeLock);
 
@@ -40,6 +42,18 @@ export function CustomerPage({ token }: { token: string }) {
         .catch(() => setState((s) => (s.kind === 'ok' ? s : { kind: 'error' }))),
     [token],
   );
+
+  // Pilot metric: this order's QR was opened (once per browser tab).
+  useEffect(() => {
+    const key = `doori:scanned:${token}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      // storage blocked: report anyway
+    }
+    void api.trackEvent(token, { type: 'scanned' });
+  }, [token]);
 
   // Initial load + live updates. The socket client is loaded on demand.
   useEffect(() => {
@@ -73,10 +87,14 @@ export function CustomerPage({ token }: { token: string }) {
 
   // Ring while the order is ready and not yet acknowledged.
   useEffect(() => {
+    if (ringing && rangFor.current !== token) {
+      rangFor.current = token;
+      void api.trackEvent(token, { type: 'ring_started', channel: 'page' });
+    }
     if (ringing) ringer.start();
     else ringer.stop();
     return () => ringer.stop();
-  }, [ringing, ringer]);
+  }, [ringing, ringer, token]);
 
   // Let the screen sleep again once the order is done.
   useEffect(() => {
@@ -90,8 +108,18 @@ export function CustomerPage({ token }: { token: string }) {
     const permission =
       'Notification' in window ? Notification.requestPermission() : Promise.resolve<NotificationPermission>('denied');
     const [audio, , pushResult] = await Promise.all([ringer.unlock(), wakeLock.acquire(), enablePush(token, permission)]);
+    const works = audio || pushResult === 'subscribed';
     setPush(pushResult);
-    setAlert(audio || pushResult === 'subscribed' ? 'on' : 'failed');
+    setAlert(works ? 'on' : 'failed');
+    if (pushResult === 'subscribed' || pushResult === 'denied') {
+      void api.trackEvent(token, { type: 'push_permission', ok: pushResult === 'subscribed' });
+    }
+    void api.trackEvent(token, { type: 'enabled', ok: works });
+  }
+
+  function onHeard(value: boolean) {
+    setHeard(value);
+    void api.trackEvent(token, { type: 'customer_heard', ok: value });
   }
 
   function onAcknowledge() {
@@ -101,6 +129,7 @@ export function CustomerPage({ token }: { token: string }) {
 
   return (
     <main className={`page page--customer${flashing ? ' page--ringing' : ''}`} dir="rtl" lang="ar">
+      <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
       {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
 
@@ -116,6 +145,26 @@ export function CustomerPage({ token }: { token: string }) {
             <button type="button" className="btn btn--ring" onClick={onAcknowledge}>
               استلمت
             </button>
+          )}
+
+          {acknowledged && alert === 'on' && (
+            <div className="card" role="group" aria-label="سؤال سريع">
+              {heard === null ? (
+                <>
+                  <p>هل سمعت الرنين؟</p>
+                  <div className="card__actions">
+                    <button type="button" className="btn btn--primary" onClick={() => onHeard(true)}>
+                      سمعته 👍
+                    </button>
+                    <button type="button" className="btn" onClick={() => onHeard(false)}>
+                      ما سمعته
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p>شكراً لك! 🙏 رأيك يساعدنا نحسّن التجربة.</p>
+              )}
+            </div>
           )}
 
           {order.status === 'created' && alert !== 'on' && (

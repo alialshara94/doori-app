@@ -28,6 +28,7 @@ model Order {
   readyAt           DateTime?          @map("ready_at") @db.Timestamptz(3)
   collectedAt       DateTime?          @map("collected_at") @db.Timestamptz(3)
   pushSubscriptions PushSubscription[]
+  events            Event[]
 
   @@index([status, createdAt])
   @@map("orders")
@@ -46,4 +47,40 @@ model PushSubscription {
 
   @@index([orderId])
   @@map("push_subscriptions")
+}
+
+/// What happened to an order's alert. These numbers are the goal of the pilot.
+enum EventType {
+  scanned
+  enabled
+  push_permission
+  push_sent
+  push_shown
+  telegram_linked
+  telegram_sent
+  customer_heard
+  collected
+  /// The customer page itself started ringing (socket delivery)
+  ring_started
+
+  @@map("event_type")
+}
+
+model Event {
+  id        Int       @id @default(autoincrement())
+  orderId   String    @map("order_id") @db.Uuid
+  type      EventType
+  /// push | page | telegram
+  channel   String?   @db.VarChar(16)
+  userAgent String?   @map("user_agent") @db.VarChar(512)
+  /// push_permission: true = granted. customer_heard: true = heard it.
+  ok        Boolean   @default(true)
+  /// Time since the order became ready (or how long the send took for push_sent)
+  latencyMs Int?      @map("latency_ms")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([type, createdAt])
+  @@map("events")
 }
