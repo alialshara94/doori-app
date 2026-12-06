@@ -172,3 +172,70 @@ h2,
 .page--customer .card p {
   margin: 0 0 10px;
 }
+
+/* Press-and-hold ring that fills under the finger while silencing the alert. */
+.page--ringing {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.hold {
+  position: fixed;
+  z-index: 10;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  font-family: var(--doori-font-ar);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--doori-navy-500);
+  animation: hold-pop 0.15s ease-out;
+}
+
+.hold svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.hold circle {
+  fill: rgba(255, 255, 255, 0.85);
+  stroke-width: 9;
+}
+
+.hold__track {
+  stroke: var(--doori-aqua-200);
+}
+
+.hold__fill {
+  fill: none !important;
+  stroke: var(--doori-navy-500);
+  stroke-linecap: round;
+  stroke-dasharray: 264;
+  stroke-dashoffset: 264;
+  animation: hold-fill var(--hold-ms, 2s) linear forwards;
+}
+
+@keyframes hold-fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hold-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hold {
+    animation: none;
+  }
+}

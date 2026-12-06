@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { api, type Order, type OrderStatus } from '../api';
 import { createRinger } from '../alerts/ringer';
 import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
@@ -20,6 +20,7 @@ type AlertState = 'off' | 'busy' | 'on' | 'failed';
  * "استلمت". Web Push covers the case where this page is closed or locked.
  */
 const AUTO_STOP_MS = 30_000;
+const HOLD_MS = 2000;
 
 export function CustomerPage({ token }: { token: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -27,6 +28,8 @@ export function CustomerPage({ token }: { token: string }) {
   const [push, setPush] = useState<PushResult | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [heard, setHeard] = useState<boolean | null>(null);
+  const [hold, setHold] = useState<{ x: number; y: number; left: number } | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const rangFor = useRef<string | null>(null);
   const [ringer] = useState(createRinger);
   const [wakeLock] = useState(createWakeLock);
@@ -131,6 +134,32 @@ export function CustomerPage({ token }: { token: string }) {
     void api.trackEvent(token, { type: 'customer_heard', ok: value });
   }
 
+  function cancelHold() {
+    if (holdTimer.current) clearInterval(holdTimer.current);
+    holdTimer.current = null;
+    setHold(null);
+  }
+
+  // Press and hold anywhere for 2 seconds to silence the ring.
+  function startHold(e: PointerEvent<HTMLElement>) {
+    if (!flashing || holdTimer.current) return;
+    const started = Date.now();
+    setHold({ x: e.clientX, y: e.clientY, left: Math.ceil(HOLD_MS / 1000) });
+    holdTimer.current = setInterval(() => {
+      const remaining = HOLD_MS - (Date.now() - started);
+      if (remaining <= 0) {
+        cancelHold();
+        onAcknowledge();
+      } else {
+        setHold((h) => (h ? { ...h, left: Math.ceil(remaining / 1000) } : h));
+      }
+    }, 100);
+  }
+
+  useEffect(() => () => {
+    if (holdTimer.current) clearInterval(holdTimer.current);
+  }, []);
+
   function onAcknowledge() {
     ringer.stop();
     setAcknowledged(true);
@@ -141,8 +170,20 @@ export function CustomerPage({ token }: { token: string }) {
       className={`page page--customer${flashing ? ' page--ringing' : ''}`}
       dir="rtl"
       lang="ar"
-      onClick={flashing ? onAcknowledge : undefined}
+      onPointerDown={startHold}
+      onPointerUp={cancelHold}
+      onPointerCancel={cancelHold}
+      onPointerLeave={cancelHold}
     >
+      {hold && (
+        <div className="hold" style={{ left: hold.x, top: hold.y, ['--hold-ms' as string]: `${HOLD_MS}ms` }} aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+            <circle className="hold__track" cx="50" cy="50" r="42" />
+            <circle className="hold__fill" cx="50" cy="50" r="42" />
+          </svg>
+          <span>{hold.left}</span>
+        </div>
+      )}
       <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
       {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
@@ -160,6 +201,7 @@ export function CustomerPage({ token }: { token: string }) {
               استلمت
             </button>
           )}
+          {flashing && alert === 'on' && <p className="muted">أو اضغط مطولاً على الشاشة لإيقاف الرنين</p>}
 
           {acknowledged && alert === 'on' && (
             <div className="card" role="group" aria-label="سؤال سريع">

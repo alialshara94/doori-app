@@ -97,17 +97,36 @@ describe('CustomerPage alerts', () => {
     expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
   });
 
-  it('stops when the customer taps anywhere on the screen', async () => {
+  it('stops after pressing and holding the screen for 2 seconds, not on a short tap', async () => {
     render(<CustomerPage token={TOKEN} />);
     await enable();
     await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
     act(() => handlers['order:status'](order({ status: 'ready' })));
     await waitFor(() => expect(ringer.start).toHaveBeenCalled());
+    const target = screen.getByText('طلبك جاهز!');
 
-    ringer.stop.mockClear();
-    fireEvent.click(screen.getByText('طلبك جاهز!'));
-    expect(ringer.stop).toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
+    vi.useFakeTimers();
+    try {
+      ringer.stop.mockClear();
+      fireEvent.pointerDown(target);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      fireEvent.pointerUp(target); // let go too early: keeps ringing
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(screen.getByRole('button', { name: 'استلمت' })).toBeTruthy();
+
+      fireEvent.pointerDown(target);
+      act(() => {
+        vi.advanceTimersByTime(2100);
+      });
+      expect(ringer.stop).toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops by itself after 30 seconds', async () => {
