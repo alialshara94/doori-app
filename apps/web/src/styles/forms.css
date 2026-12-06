@@ -270,15 +270,21 @@ body:has(.admin) {
 }
 
 .pw input {
-  padding-inline-end: 5.5rem;
+  padding-inline-end: 3.5rem;
 }
 
 .pw__toggle {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 4px;
-  min-height: 0;
-  padding-inline: 12px;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--doori-aqua-800);
+  cursor: pointer;
+  border-radius: var(--doori-radius);
 }
 
 .form fieldset {

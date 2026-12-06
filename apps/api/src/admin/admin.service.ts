@@ -2,7 +2,11 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type AccessRequest } from '../generated/prisma/client.js';
 import { generateTempPassword, hashPassword } from '../auth/password.js';
 import { SLUG_PATTERN, slugify } from '../auth/slug.js';
+import { MailService } from '../mail/mail.service.js';
+import { accessRequestMail, approvedMail } from '../mail/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+const webUrl = (): string => (process.env.PUBLIC_WEB_URL ?? process.env.WEB_ORIGIN ?? 'http://localhost:5173').replace(/\/+$/, '');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESERVED_SLUGS = new Set(['admin', 'api', 'login', 'request-access', 'staff', 'stats', 'o', 'v']);
@@ -24,13 +28,18 @@ export interface Created {
   email: string;
   /** Shown once: the admin gives it to the venue, who should change it. */
   tempPassword: string;
+  /** True if the login details were also emailed to the owner. */
+  emailed: boolean;
 }
 
 @Injectable()
 export class AdminService {
   private readonly requestsByIp = new Map<string, number[]>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+  ) {}
 
   /** Public "request access" form. Light rate limit: 5 per hour per IP. */
   async submitRequest(body: Record<string, unknown>, ip: string, now = Date.now()): Promise<void> {
@@ -43,7 +52,11 @@ export class AdminService {
     const note = optionalText(body.note, 500, 'note');
 
     const duplicate = await this.prisma.accessRequest.findFirst({ where: { email, status: 'pending' } });
-    if (!duplicate) await this.prisma.accessRequest.create({ data: { venueName, email, phone, note } });
+    if (!duplicate) {
+      await this.prisma.accessRequest.create({ data: { venueName, email, phone, note } });
+      const notify = (process.env.ADMIN_NOTIFY_EMAIL ?? process.env.ADMIN_EMAIL)?.trim();
+      if (notify) void this.mail.send(accessRequestMail(notify, { venueName, email, phone, note }, `${webUrl()}/admin`));
+    }
     this.requestsByIp.set(ip, [...recent, now]);
   }
 
@@ -86,7 +99,8 @@ export class AdminService {
       const venue = await this.prisma.venue.create({
         data: { name, slug, users: { create: { email, passwordHash: hashPassword(tempPassword), role: 'owner' } } },
       });
-      return { venue: { id: venue.id, slug: venue.slug, name: venue.name }, email, tempPassword };
+      const emailed = await this.mail.send(approvedMail(email, venue.name, tempPassword, `${webUrl()}/login`));
+      return { venue: { id: venue.id, slug: venue.slug, name: venue.name }, email, tempPassword, emailed };
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         throw new ConflictException('Slug or email already in use');

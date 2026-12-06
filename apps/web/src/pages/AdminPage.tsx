@@ -4,7 +4,7 @@ import '../styles/cards.css';
 import '../styles/forms.css';
 import { useMe } from './auth';
 
-type Secret = { title: string; email: string; password: string };
+type Secret = { title: string; email: string; password: string; emailed?: boolean };
 
 const dateText = (iso: string): string => new Date(iso).toLocaleDateString('ar-IQ');
 
@@ -40,14 +40,14 @@ export default function AdminPage() {
   const approve = (r: AccessRequest) =>
     run(async () => {
       const c = await api.admin.approve(r.id);
-      setSecret({ title: `تمت الموافقة على ${c.venue.name} (/v/${c.venue.slug})`, email: c.email, password: c.tempPassword });
+      setSecret({ title: `تمت الموافقة على ${c.venue.name} (/v/${c.venue.slug})`, email: c.email, password: c.tempPassword, emailed: c.emailed });
     });
 
   const create = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
       const c = await api.admin.createVenue({ name: form.name, email: form.email, ...(form.slug ? { slug: form.slug } : {}) });
-      setSecret({ title: `تم إنشاء ${c.venue.name} (/v/${c.venue.slug})`, email: c.email, password: c.tempPassword });
+      setSecret({ title: `تم إنشاء ${c.venue.name} (/v/${c.venue.slug})`, email: c.email, password: c.tempPassword, emailed: c.emailed });
       setForm({ name: '', email: '', slug: '' });
     });
   };
@@ -108,7 +108,11 @@ export default function AdminPage() {
           <p>
             كلمة السر المؤقتة: <code>{secret.password}</code>
           </p>
-          <p className="muted">تظهر هنا مرة وحدة فقط. أعطِها للجهة وانصحها بتغييرها.</p>
+          <p className="muted">
+            {secret.emailed
+              ? 'أُرسلت بيانات الدخول إلى إيميل الجهة. تظهر هنا مرة وحدة فقط.'
+              : 'تظهر هنا مرة وحدة فقط. أعطِها للجهة (الإيميل غير مفعّل أو لم يُرسل).'}
+          </p>
           <div className="admin__actions">
             <button type="button" className="btn btn--primary" onClick={() => void navigator.clipboard?.writeText(secret.password)}>
               انسخ كلمة السر

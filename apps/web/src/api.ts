@@ -55,6 +55,7 @@ export interface Created {
   venue: { id: string; slug: string; name: string };
   email: string;
   tempPassword: string;
+  emailed: boolean;
 }
 
 export type ClientEventType = 'scanned' | 'enabled' | 'push_permission' | 'ring_started' | 'customer_heard';
