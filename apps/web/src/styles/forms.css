@@ -270,13 +270,15 @@ body:has(.admin) {
 }
 
 .pw input {
-  padding-inline-end: 3.5rem;
+  padding-right: 3.5rem;
+  padding-left: 14px;
 }
 
 .pw__toggle {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 4px;
+  /* the input text is left-to-right: the eye sits on the physical right, never over the text */
+  right: 4px;
   width: 48px;
   display: grid;
   place-items: center;

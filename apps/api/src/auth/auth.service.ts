@@ -20,25 +20,35 @@ export class AuthService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The first system admin comes from ADMIN_EMAIL + ADMIN_PASSWORD (created once, never overwritten). */
+  /**
+   * The system admin is defined by ADMIN_EMAIL + ADMIN_PASSWORD in .env: created if missing, and the
+   * password is re-synced at every start, so "edit .env and restart" is always enough to get in.
+   */
   async onModuleInit(): Promise<void> {
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const password = process.env.ADMIN_PASSWORD;
     if (!email || !password) {
-      this.logger.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set: no system admin will be created');
+      this.logger.warn('ADMIN_EMAIL / ADMIN_PASSWORD not set in apps/api/.env: no system admin will be created');
       return;
     }
-    if (password.length < 10) {
-      this.logger.warn('ADMIN_PASSWORD is shorter than 10 characters: admin not created');
+    const min = process.env.NODE_ENV === 'production' ? 10 : 8;
+    if (password.length < min) {
+      this.logger.error(`ADMIN_PASSWORD must be at least ${min} characters (it has ${password.length}): admin NOT created. Fix apps/api/.env and restart.`);
       return;
     }
     try {
       const existing = await this.prisma.user.findUnique({ where: { email } });
-      if (existing) return;
-      await this.prisma.user.create({ data: { email, passwordHash: hashPassword(password), role: 'admin' } });
-      this.logger.log(`System admin created: ${email}`);
+      if (!existing) {
+        await this.prisma.user.create({ data: { email, passwordHash: hashPassword(password), role: 'admin' } });
+        this.logger.log(`System admin created: ${email}`);
+      } else if (existing.role !== 'admin') {
+        this.logger.error(`${email} already belongs to a venue owner: choose another ADMIN_EMAIL`);
+      } else if (!verifyPassword(password, existing.passwordHash)) {
+        await this.prisma.user.update({ where: { id: existing.id }, data: { passwordHash: hashPassword(password) } });
+        this.logger.log(`System admin password updated from ADMIN_PASSWORD: ${email}`);
+      }
     } catch (err) {
-      this.logger.warn(`Could not ensure the admin user: ${String(err)}`);
+      this.logger.error(`Could not ensure the admin user: ${String(err)}`);
     }
   }
 
