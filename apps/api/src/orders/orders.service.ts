@@ -1,0 +1,99 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type Order, type OrderStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { OrdersGateway } from './orders.gateway';
+import { generateToken } from './token';
+
+export type PublicOrder = Pick<
+  Order,
+  'id' | 'displayNumber' | 'token' | 'status' | 'createdAt' | 'readyAt' | 'collectedAt'
+>;
+
+/** Which states each target status may be reached from. */
+const ALLOWED_FROM: Record<Exclude<OrderStatus, 'created'>, OrderStatus[]> = {
+  ready: ['created'],
+  collected: ['created', 'ready'],
+};
+
+const DISPLAY_NUMBER_PATTERN = /^[\p{L}\p{N}\-]{1,16}$/u;
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gateway: OrdersGateway,
+  ) {}
+
+  async create(displayNumberInput: unknown): Promise<PublicOrder> {
+    const displayNumber = typeof displayNumberInput === 'string' || typeof displayNumberInput === 'number'
+      ? String(displayNumberInput).trim()
+      : '';
+    if (!DISPLAY_NUMBER_PATTERN.test(displayNumber)) {
+      throw new BadRequestException('displayNumber must be 1-16 letters or digits');
+    }
+
+    // Retry on the (astronomically unlikely) chance of a token collision.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const order = await this.prisma.order.create({
+          data: { displayNumber, token: generateToken() },
+        });
+        return toPublic(order);
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') continue;
+        throw err;
+      }
+    }
+    throw new ConflictException('Could not allocate a unique token');
+  }
+
+  async findByToken(token: string): Promise<PublicOrder> {
+    const order = await this.prisma.order.findUnique({ where: { token } });
+    if (!order) throw new NotFoundException('Order not found');
+    return toPublic(order);
+  }
+
+  async listOpen(): Promise<PublicOrder[]> {
+    const orders = await this.prisma.order.findMany({
+      where: { status: { in: ['created', 'ready'] } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return orders.map(toPublic);
+  }
+
+  markReady(id: string): Promise<PublicOrder> {
+    return this.transition(id, 'ready');
+  }
+
+  markCollected(id: string): Promise<PublicOrder> {
+    return this.transition(id, 'collected');
+  }
+
+  private async transition(id: string, to: 'ready' | 'collected'): Promise<PublicOrder> {
+    const now = new Date();
+    const data: Prisma.OrderUpdateManyMutationInput =
+      to === 'ready' ? { status: 'ready', readyAt: now } : { status: 'collected', collectedAt: now };
+
+    // Conditional update: only succeeds if the order is still in an allowed state,
+    // so two staff taps cannot double-transition an order.
+    const { count } = await this.prisma.order.updateMany({
+      where: { id, status: { in: ALLOWED_FROM[to] } },
+      data,
+    });
+
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (count === 0) {
+      throw new ConflictException(`Order is ${order.status}; cannot mark as ${to}`);
+    }
+
+    const result = toPublic(order);
+    this.gateway.emitStatus(result);
+    return result;
+  }
+}
+
+function toPublic(order: Order): PublicOrder {
+  const { id, displayNumber, token, status, createdAt, readyAt, collectedAt } = order;
+  return { id, displayNumber, token, status, createdAt, readyAt, collectedAt };
+}

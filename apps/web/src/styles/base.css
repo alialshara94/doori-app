@@ -1,0 +1,54 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--doori-bg);
+  color: var(--doori-text);
+  font-family: var(--doori-font-ar);
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+.page {
+  min-height: 100dvh;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.page--customer {
+  background: var(--doori-bg-soft);
+  justify-content: center;
+  text-align: center;
+}
+
+.order-number {
+  font-size: clamp(4rem, 30vw, 9rem);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--doori-brand-ink);
+}
+
+.status {
+  font-size: 1.5rem;
+  color: var(--doori-waiting);
+}
+
+/* Coral is reserved for the "ready" state only. */
+.status--ready {
+  color: var(--doori-ready);
+}
+
+.muted {
+  color: var(--doori-text-muted);
+}

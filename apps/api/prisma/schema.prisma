@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  created
+  ready
+  collected
+
+  @@map("order_status")
+}
+
+model Order {
+  id            String      @id @default(uuid()) @db.Uuid
+  displayNumber String      @map("display_number") @db.VarChar(16)
+  /// Random, unguessable token used in the customer link /o/:token
+  token         String      @unique @db.VarChar(32)
+  status        OrderStatus @default(created)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  readyAt       DateTime?   @map("ready_at") @db.Timestamptz(3)
+  collectedAt   DateTime?   @map("collected_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("orders")
+}

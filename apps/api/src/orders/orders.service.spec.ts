@@ -1,0 +1,138 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma, type Order } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { OrdersGateway } from './orders.gateway';
+import { OrdersService } from './orders.service';
+import { isValidToken } from './token';
+
+const ID = '7b1c4e1a-2f0d-4c2a-9d0e-1a2b3c4d5e6f';
+
+function makeOrder(overrides: Partial<Order> = {}): Order {
+  return {
+    id: ID,
+    displayNumber: '47',
+    token: 'abcDEF234567',
+    status: 'created',
+    createdAt: new Date('2026-12-06T08:00:00Z'),
+    readyAt: null,
+    collectedAt: null,
+    ...overrides,
+  };
+}
+
+function setup() {
+  const order = {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    findMany: jest.fn(),
+    updateMany: jest.fn(),
+  };
+  const prisma = { order } as unknown as PrismaService;
+  const gateway = { emitStatus: jest.fn() } as unknown as OrdersGateway & { emitStatus: jest.Mock };
+  const service = new OrdersService(prisma, gateway);
+  return { service, order, gateway };
+}
+
+describe('OrdersService.create', () => {
+  it('creates an order with a random token and trims the number', async () => {
+    const { service, order } = setup();
+    order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+
+    const result = await service.create('  47 ');
+
+    const data = order.create.mock.calls[0][0].data;
+    expect(data.displayNumber).toBe('47');
+    expect(isValidToken(data.token)).toBe(true);
+    expect(result.status).toBe('created');
+  });
+
+  it('accepts Arabic digits and letters', async () => {
+    const { service, order } = setup();
+    order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+    await expect(service.create('٤٧')).resolves.toMatchObject({ displayNumber: '٤٧' });
+    await expect(service.create('A-12')).resolves.toMatchObject({ displayNumber: 'A-12' });
+  });
+
+  it.each([undefined, '', '   ', 'x'.repeat(17), '<script>', null])('rejects %p', async (input) => {
+    const { service, order } = setup();
+    await expect(service.create(input)).rejects.toBeInstanceOf(BadRequestException);
+    expect(order.create).not.toHaveBeenCalled();
+  });
+
+  it('retries with a new token on a unique collision', async () => {
+    const { service, order } = setup();
+    const collision = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+    order.create
+      .mockRejectedValueOnce(collision)
+      .mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+
+    await service.create('5');
+
+    expect(order.create).toHaveBeenCalledTimes(2);
+    const [first, second] = order.create.mock.calls.map((c) => c[0].data.token);
+    expect(first).not.toBe(second);
+  });
+});
+
+describe('OrdersService transitions', () => {
+  it('marks a created order ready, sets ready_at and notifies the room', async () => {
+    const { service, order, gateway } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
+
+    const result = await service.markReady(ID);
+
+    const args = order.updateMany.mock.calls[0][0];
+    expect(args.where).toEqual({ id: ID, status: { in: ['created'] } });
+    expect(args.data.status).toBe('ready');
+    expect(args.data.readyAt).toBeInstanceOf(Date);
+    expect(result.status).toBe('ready');
+    expect(gateway.emitStatus).toHaveBeenCalledWith(result);
+  });
+
+  it('marks collected from created or ready', async () => {
+    const { service, order } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
+
+    await service.markCollected(ID);
+
+    const args = order.updateMany.mock.calls[0][0];
+    expect(args.where.status).toEqual({ in: ['created', 'ready'] });
+    expect(args.data.collectedAt).toBeInstanceOf(Date);
+  });
+
+  it('refuses to mark a collected order ready again', async () => {
+    const { service, order, gateway } = setup();
+    order.updateMany.mockResolvedValue({ count: 0 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'collected' }));
+
+    await expect(service.markReady(ID)).rejects.toBeInstanceOf(ConflictException);
+    expect(gateway.emitStatus).not.toHaveBeenCalled();
+  });
+
+  it('404s for an unknown order', async () => {
+    const { service, order } = setup();
+    order.updateMany.mockResolvedValue({ count: 0 });
+    order.findUnique.mockResolvedValue(null);
+    await expect(service.markReady(ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('OrdersService reads', () => {
+  it('lists only open orders, oldest first', async () => {
+    const { service, order } = setup();
+    order.findMany.mockResolvedValue([makeOrder()]);
+    await service.listOpen();
+    expect(order.findMany).toHaveBeenCalledWith({
+      where: { status: { in: ['created', 'ready'] } },
+      orderBy: { createdAt: 'asc' },
+    });
+  });
+
+  it('404s for an unknown token', async () => {
+    const { service, order } = setup();
+    order.findUnique.mockResolvedValue(null);
+    await expect(service.findByToken('abcDEF234567')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
