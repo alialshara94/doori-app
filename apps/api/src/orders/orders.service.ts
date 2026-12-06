@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Order, type OrderStatus } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { OrdersGateway } from './orders.gateway';
-import { generateToken } from './token';
+import { Prisma, type Order, type OrderStatus } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { OrdersGateway } from './orders.gateway.js';
+import { generateToken } from './token.js';
 
 export type PublicOrder = Pick<
   Order,

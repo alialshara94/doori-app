@@ -1,4 +1,4 @@
-import { generateToken, isValidToken, TOKEN_ALPHABET, TOKEN_LENGTH } from './token';
+import { generateToken, isValidToken, TOKEN_ALPHABET, TOKEN_LENGTH } from './token.js';
 
 describe('generateToken', () => {
   it('returns a token of the default length using only the safe alphabet', () => {

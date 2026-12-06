@@ -6,8 +6,8 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import { isValidToken } from './token';
-import type { PublicOrder } from './orders.service';
+import { isValidToken } from './token.js';
+import type { PublicOrder } from './orders.service.js';
 
 export const orderRoom = (token: string): string => `order:${token}`;
 export const STAFF_ROOM = 'staff';

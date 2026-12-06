@@ -27,8 +27,8 @@ pnpm test
 
 | المسار | المحتوى |
 | --- | --- |
-| `apps/api` | NestJS + Prisma (PostgreSQL) + Socket.IO مع Redis |
-| `apps/web` | React + Vite: `/o/:token` للزبون و `/staff` للموظف |
+| `apps/api` | NestJS 12 (ESM) + Prisma 7 (PostgreSQL عبر adapter-pg) + Socket.IO مع Redis، والاختبارات بـ Vitest |
+| `apps/web` | React 19 + Vite 8 + TypeScript 7: `/o/:token` للزبون و `/staff` للموظف |
 | `brand/tokens.css` | ألوان Doori، تستوردها الواجهة مباشرة |
 | `docker-compose.yml` | postgres و redis للتطوير |
 

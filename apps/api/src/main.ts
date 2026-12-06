@@ -1,9 +1,9 @@
-import './load-env';
+import './load-env.js';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { RedisIoAdapter } from './redis-io.adapter';
+import { AppModule } from './app.module.js';
+import { RedisIoAdapter } from './redis-io.adapter.js';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');

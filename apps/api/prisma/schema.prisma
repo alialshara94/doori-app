@@ -1,10 +1,13 @@
+// Prisma 7: client is generated into src/ (not node_modules); the connection
+// URL lives in prisma.config.ts and the app connects through @prisma/adapter-pg.
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum OrderStatus {

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { OrdersService, type PublicOrder } from './orders.service';
-import { isValidToken } from './token';
+import { OrdersService, type PublicOrder } from './orders.service.js';
+import { isValidToken } from './token.js';
 
 @Controller('orders')
 export class OrdersController {

@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import { Prisma, type Order } from '@prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
-import type { OrdersGateway } from './orders.gateway';
-import { OrdersService } from './orders.service';
-import { isValidToken } from './token';
+import { Prisma, type Order } from '../generated/prisma/client.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { OrdersGateway } from './orders.gateway.js';
+import { OrdersService } from './orders.service.js';
+import { isValidToken } from './token.js';
 
 const ID = '7b1c4e1a-2f0d-4c2a-9d0e-1a2b3c4d5e6f';
 
@@ -22,13 +22,13 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
 
 function setup() {
   const order = {
-    create: jest.fn(),
-    findUnique: jest.fn(),
-    findMany: jest.fn(),
-    updateMany: jest.fn(),
+    create: vi.fn(),
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    updateMany: vi.fn(),
   };
   const prisma = { order } as unknown as PrismaService;
-  const gateway = { emitStatus: jest.fn() } as unknown as OrdersGateway & { emitStatus: jest.Mock };
+  const gateway = { emitStatus: vi.fn() } as unknown as OrdersGateway & { emitStatus: ReturnType<typeof vi.fn> };
   const service = new OrdersService(prisma, gateway);
   return { service, order, gateway };
 }

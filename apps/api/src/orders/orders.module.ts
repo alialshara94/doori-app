@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { OrdersController } from './orders.controller';
-import { OrdersGateway } from './orders.gateway';
-import { OrdersService } from './orders.service';
+import { OrdersController } from './orders.controller.js';
+import { OrdersGateway } from './orders.gateway.js';
+import { OrdersService } from './orders.service.js';
 
 @Module({
   controllers: [OrdersController],
