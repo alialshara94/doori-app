@@ -86,6 +86,10 @@ export default function AdminPage() {
         </span>
       </header>
       <h1>إدارة دوري</h1>
+      <div className="summary" aria-label="ملخص">
+        <span className="chip chip--ready">بانتظار القرار <b>{pending.length}</b></span>
+        <span className="chip">الجهات <b>{venues.length}</b></span>
+      </div>
 
       {error && (
         <p role="alert" className="form__error">
@@ -105,9 +109,14 @@ export default function AdminPage() {
             كلمة السر المؤقتة: <code>{secret.password}</code>
           </p>
           <p className="muted">تظهر هنا مرة وحدة فقط. أعطِها للجهة وانصحها بتغييرها.</p>
-          <button type="button" className="btn" onClick={() => setSecret(null)}>
-            تم النسخ، إخفاء
-          </button>
+          <div className="admin__actions">
+            <button type="button" className="btn btn--primary" onClick={() => void navigator.clipboard?.writeText(secret.password)}>
+              انسخ كلمة السر
+            </button>
+            <button type="button" className="btn" onClick={() => setSecret(null)}>
+              إخفاء
+            </button>
+          </div>
         </section>
       )}
 
@@ -120,7 +129,7 @@ export default function AdminPage() {
         ) : (
           <ul className="admin__list">
             {requests.map((r) => (
-              <li key={r.id} className="card admin__row">
+              <li key={r.id} className={`card admin__row admin__row--${r.status}`}>
                 <header>
                   <strong>{r.venueName}</strong>
                   <span className={`pill${r.status === 'pending' ? '' : ' pill--off'}`}>

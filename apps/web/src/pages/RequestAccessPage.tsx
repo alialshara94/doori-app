@@ -23,7 +23,10 @@ export default function RequestAccessPage() {
   return (
     <main className="form-page" dir="rtl" lang="ar">
       <img src="/doori-horizontal-color.svg" alt="دوري" height={40} />
-      <h1>اطلب انضمام</h1>
+      <div>
+        <h1>اطلب انضمام</h1>
+        <p className="muted form-page__sub">أخبرنا عن محلك، نراجع الطلب ونفعّل حسابك ونرسل لك بيانات الدخول.</p>
+      </div>
       {state === 'sent' ? (
         <div className="card form" role="status">
           <p>

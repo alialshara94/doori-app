@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESERVED_SLUGS = new Set(['admin', 'api', 'login', 'request-access', 'staff', 'stats', 'o', 'v']);
 
-export function cleanEmail(value: unknown): string {
+function cleanEmail(value: unknown): string {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (!EMAIL_PATTERN.test(email) || email.length > 254) throw new BadRequestException('A valid email is required');
   return email;

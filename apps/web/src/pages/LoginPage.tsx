@@ -3,6 +3,8 @@ import { api, ApiError } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
 import { homeFor } from './auth';
+import { CupIcon } from './CupIcon';
+import { PasswordField } from './PasswordField';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -30,16 +32,16 @@ export default function LoginPage() {
   return (
     <main className="form-page" dir="rtl" lang="ar">
       <img src="/doori-horizontal-color.svg" alt="دوري" height={40} />
-      <h1>تسجيل الدخول</h1>
+      <div>
+        <h1>أهلاً بك <CupIcon /></h1>
+        <p className="muted form-page__sub">سجّل الدخول لتتابع طلبات محلك.</p>
+      </div>
       <form className="card form" onSubmit={onSubmit}>
         <label>
           الإيميل
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
         </label>
-        <label>
-          كلمة السر
-          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
-        </label>
+        <PasswordField value={password} onChange={setPassword} />
         {error && (
           <p role="alert" className="form__error">
             {error}

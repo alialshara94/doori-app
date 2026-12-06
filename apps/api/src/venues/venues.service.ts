@@ -27,8 +27,8 @@ export const toPublicVenue = (v: Venue): PublicVenue => ({
 
 const URL_FIELDS = ['logoUrl', 'websiteUrl', 'reviewUrl', 'instagramUrl'] as const;
 
-/** Accept only http(s) links (they end up as <a href> / <img src> on the customer page). */
-export function cleanUrl(value: unknown, field: string): string | null {
+/** Only http(s): these links become <a href> / <img src> on the customer page. */
+function cleanUrl(value: unknown, field: string): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') throw new BadRequestException(`${field} must be text`);
   const text = value.trim();

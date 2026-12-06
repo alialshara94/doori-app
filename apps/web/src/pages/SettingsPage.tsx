@@ -61,6 +61,8 @@ export default function SettingsPage() {
       <h1>إعدادات المحل</h1>
 
       <form className="card form" onSubmit={onSave}>
+        <fieldset>
+          <legend>هوية المحل</legend>
         <label>
           اسم المحل
           <input required maxLength={80} value={form.name} onChange={set('name')} />
@@ -69,11 +71,17 @@ export default function SettingsPage() {
           رابط الشعار (صورة)
           <input type="url" maxLength={500} placeholder="https://..." value={form.logoUrl ?? ''} onChange={set('logoUrl')} dir="ltr" />
         </label>
+        </fieldset>
+        <fieldset>
+          <legend>رسالة للزبون</legend>
         <label>
           رسالة ترحيب للزبون
           <textarea maxLength={280} rows={3} value={form.welcome ?? ''} onChange={set('welcome')} />
           <small>{(form.welcome ?? '').length} / 280</small>
         </label>
+        </fieldset>
+        <fieldset>
+          <legend>روابط وتواصل (تظهر بعد استلام الطلب)</legend>
         <label>
           رابط التقييم (قوقل مثلاً)
           <input type="url" maxLength={500} placeholder="https://..." value={form.reviewUrl ?? ''} onChange={set('reviewUrl')} dir="ltr" />
@@ -90,6 +98,8 @@ export default function SettingsPage() {
           هاتف المحل
           <input type="tel" maxLength={32} value={form.phone ?? ''} onChange={set('phone')} dir="ltr" />
         </label>
+
+        </fieldset>
 
         <section className="preview" aria-label="معاينة ما يراه الزبون">
           <small>هكذا يراه الزبون</small>

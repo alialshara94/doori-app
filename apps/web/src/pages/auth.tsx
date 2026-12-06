@@ -84,7 +84,7 @@ export function VenueNav({ current }: { current: VenuePage }) {
           خروج
         </button>
       </div>
-      <div className="venue-nav__tabs" role="tablist">
+      <div className="venue-nav__tabs">
         {TABS.map((t) => (
           <a
             key={t.page}

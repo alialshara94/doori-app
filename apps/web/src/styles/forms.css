@@ -235,3 +235,89 @@ body:has(.admin) {
   background: var(--doori-neutral-200);
   color: var(--doori-neutral-700);
 }
+
+/* ---- polish ---- */
+.form-page h1 {
+  font-size: clamp(1.8rem, 7vw, 2.4rem);
+}
+
+.form-page__sub {
+  margin: 4px 0 0;
+}
+
+.form-page .card {
+  padding: 22px 20px;
+  border-radius: 24px;
+  border-color: var(--doori-aqua-200);
+  box-shadow: 0 14px 34px rgba(16, 42, 67, 0.1);
+  animation: form-rise 0.4s ease-out both;
+}
+
+@keyframes form-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.form .btn--big {
+  box-shadow: 0 8px 20px rgba(16, 42, 67, 0.22);
+}
+
+.pw {
+  position: relative;
+  display: block;
+}
+
+.pw input {
+  padding-inline-end: 5.5rem;
+}
+
+.pw__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 4px;
+  min-height: 0;
+  padding-inline: 12px;
+}
+
+.form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  border: 2px solid var(--doori-aqua-100);
+  border-radius: var(--doori-radius);
+  min-inline-size: 0;
+}
+
+.form legend {
+  padding-inline: 8px;
+  font-family: var(--doori-font-ar);
+  color: var(--doori-aqua-800);
+}
+
+.admin__row {
+  border-inline-start: 6px solid var(--doori-aqua-300);
+}
+
+.admin__row--pending {
+  border-inline-start-color: var(--doori-navy-500);
+}
+
+.admin__row--rejected {
+  border-inline-start-color: var(--doori-neutral-300);
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-page .card {
+    animation: none;
+  }
+}
+
+.form-page a:not(.btn) {
+  color: var(--doori-link);
+  font-weight: 700;
+}
