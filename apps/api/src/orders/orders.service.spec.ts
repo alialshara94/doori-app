@@ -3,6 +3,7 @@ import { Prisma, type Order } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { OrdersGateway } from './orders.gateway.js';
 import { OrdersService } from './orders.service.js';
+import type { PushService } from './push.service.js';
 import { isValidToken } from './token.js';
 
 const ID = '7b1c4e1a-2f0d-4c2a-9d0e-1a2b3c4d5e6f';
@@ -29,8 +30,9 @@ function setup() {
   };
   const prisma = { order } as unknown as PrismaService;
   const gateway = { emitStatus: vi.fn() } as unknown as OrdersGateway & { emitStatus: ReturnType<typeof vi.fn> };
-  const service = new OrdersService(prisma, gateway);
-  return { service, order, gateway };
+  const push = { sendReady: vi.fn().mockResolvedValue({ sent: 1, failed: 0 }) };
+  const service = new OrdersService(prisma, gateway, push as unknown as PushService);
+  return { service, order, gateway, push };
 }
 
 describe('OrdersService.create', () => {
@@ -116,6 +118,32 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(null);
     await expect(service.markReady(ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('OrdersService push on ready', () => {
+  it('sends a push when an order becomes ready', async () => {
+    const { service, order, push } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
+    const result = await service.markReady(ID);
+    expect(push.sendReady).toHaveBeenCalledWith(result);
+  });
+
+  it('still succeeds when the push fails', async () => {
+    const { service, order, push } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
+    push.sendReady.mockRejectedValue(new Error('push service down'));
+    await expect(service.markReady(ID)).resolves.toMatchObject({ status: 'ready' });
+  });
+
+  it('does not push when an order is collected', async () => {
+    const { service, order, push } = setup();
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
+    await service.markCollected(ID);
+    expect(push.sendReady).not.toHaveBeenCalled();
   });
 });
 

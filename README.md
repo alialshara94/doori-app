@@ -44,3 +44,11 @@ pnpm test
 | GET | `/api/config` | الرابط العام الذي يُكتب داخل QR (`PUBLIC_WEB_URL`) |
 
 Socket.IO: الزبون يرسل `order:join { token }`، والموظف يرسل `staff:join`، ويستقبل الاثنان `order:status`.
+
+## الرنين والإشعارات (الأمر 3)
+
+- يحتاج مفاتيح VAPID في `apps/api/.env`. أنشئ زوجاً جديداً بـ `pnpm --filter api vapid` وضعه في `VAPID_PUBLIC_KEY` و `VAPID_PRIVATE_KEY`. لا ترفعه إلى git.
+- الزبون يضغط "فعّل التنبيه": يُفتح الصوت، تبقى الشاشة مضاءة، ويُطلب إذن الإشعارات ويُسجَّل اشتراك Web Push.
+- عند "جاهز": الصفحة المفتوحة ترن فوراً (WebSocket)، والإشعار يصل بالتوازي (Web Push) حتى لو أُغلقت الصفحة.
+- `localhost` يعمل مع Web Push في Chrome للتجربة على الكمبيوتر. للهاتف تحتاج HTTPS (نفق Cloudflare، آخر `PROMPTS.md`).
+- الآيفون: الإشعارات لا تصل إلا بعد "إضافة إلى الشاشة الرئيسية".

@@ -10,6 +10,13 @@ body {
   min-height: 100%;
   background: var(--doori-bg);
   color: var(--doori-text);
+  font-family: system-ui, 'Segoe UI', Tahoma, sans-serif;
+}
+
+h1,
+h2,
+.order-number,
+.status {
   font-family: var(--doori-font-ar);
 }
 
@@ -199,4 +206,45 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* ---------- Customer alert ---------- */
+.btn--big {
+  font-size: 1.4rem;
+  padding: 14px 32px;
+}
+
+.hint {
+  max-width: 28rem;
+  margin: 0;
+}
+
+/* Coral = "ready" + the ring. Flashes until the customer taps "استلمت". */
+.page--ringing {
+  animation: ring-flash 0.9s steps(1, end) infinite;
+}
+
+.btn--ring {
+  background: var(--doori-button-ring-bg);
+  border-color: var(--doori-navy-500);
+  color: var(--doori-button-ring-text);
+  font-size: 2rem;
+  font-weight: 700;
+  padding: 16px 48px;
+}
+
+@keyframes ring-flash {
+  0% {
+    background: var(--doori-coral-500);
+  }
+  50% {
+    background: var(--doori-coral-100);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page--ringing {
+    animation: none;
+    background: var(--doori-coral-300);
+  }
 }

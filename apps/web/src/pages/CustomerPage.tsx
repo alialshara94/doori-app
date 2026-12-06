@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, type Order, type OrderStatus } from '../api';
+import { createRinger } from '../alerts/ringer';
+import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
+import { createWakeLock } from '../alerts/wakeLock';
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
   created: 'طلبك قيد التحضير',
@@ -8,36 +11,142 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
 };
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; order: Order };
+type AlertState = 'off' | 'busy' | 'on' | 'failed';
 
 /**
- * Customer page /o/:token. Prompt 1 = skeleton only: shows the order number
- * and status. Alerts (sound, push, wake lock) come in prompt 3.
+ * Customer page /o/:token. The "enable alert" tap unlocks sound, keeps the
+ * screen awake, and subscribes to Web Push. When staff press "ready" the
+ * phone rings (sound + coral flash + vibration) until the customer taps
+ * "استلمت". Web Push covers the case where this page is closed or locked.
  */
 export function CustomerPage({ token }: { token: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [alert, setAlert] = useState<AlertState>('off');
+  const [push, setPush] = useState<PushResult | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [ringer] = useState(createRinger);
+  const [wakeLock] = useState(createWakeLock);
 
+  const order = state.kind === 'ok' ? state.order : null;
+  const isReady = order?.status === 'ready';
+  const flashing = isReady && !acknowledged;
+  const ringing = flashing && alert === 'on';
+
+  const refresh = useCallback(
+    () =>
+      api
+        .orderByToken(token)
+        .then((o) => setState({ kind: 'ok', order: o }))
+        .catch(() => setState((s) => (s.kind === 'ok' ? s : { kind: 'error' }))),
+    [token],
+  );
+
+  // Initial load + live updates. The socket client is loaded on demand.
   useEffect(() => {
-    let cancelled = false;
-    api
-      .orderByToken(token)
-      .then((order) => !cancelled && setState({ kind: 'ok', order }))
-      .catch(() => !cancelled && setState({ kind: 'error' }));
-    return () => {
-      cancelled = true;
+    let closed = false;
+    let disconnect: (() => void) | undefined;
+    void refresh();
+
+    void import('socket.io-client').then(({ io }) => {
+      if (closed) return;
+      const socket = io();
+      socket.on('connect', () => {
+        socket.emit('order:join', { token });
+        void refresh(); // catch up on anything missed while offline
+      });
+      socket.on('order:status', (o: Order) => setState({ kind: 'ok', order: o }));
+      disconnect = () => socket.disconnect();
+    });
+
+    // A locked phone may have missed the socket event: re-check when it wakes.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
     };
-  }, [token]);
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      closed = true;
+      disconnect?.();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [token, refresh]);
+
+  // Ring while the order is ready and not yet acknowledged.
+  useEffect(() => {
+    if (ringing) ringer.start();
+    else ringer.stop();
+    return () => ringer.stop();
+  }, [ringing, ringer]);
+
+  // Let the screen sleep again once the order is done.
+  useEffect(() => {
+    if (order?.status === 'collected') wakeLock.release();
+  }, [order?.status, wakeLock]);
+  useEffect(() => () => wakeLock.release(), [wakeLock]);
+
+  async function onEnable() {
+    setAlert('busy');
+    // Must be called synchronously inside the tap (iOS requirement).
+    const permission =
+      'Notification' in window ? Notification.requestPermission() : Promise.resolve<NotificationPermission>('denied');
+    const [audio, , pushResult] = await Promise.all([ringer.unlock(), wakeLock.acquire(), enablePush(token, permission)]);
+    setPush(pushResult);
+    setAlert(audio || pushResult === 'subscribed' ? 'on' : 'failed');
+  }
+
+  function onAcknowledge() {
+    ringer.stop();
+    setAcknowledged(true);
+  }
 
   return (
-    <main className="page page--customer" dir="rtl" lang="ar">
+    <main className={`page page--customer${flashing ? ' page--ringing' : ''}`} dir="rtl" lang="ar">
       {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
-      {state.kind === 'ok' && (
+
+      {order && (
         <>
           <p className="muted">رقم طلبك</p>
-          <div className="order-number">{state.order.displayNumber}</div>
-          <p className={`status${state.order.status === 'ready' ? ' status--ready' : ''}`}>
-            {STATUS_TEXT[state.order.status]}
+          <div className="order-number">{order.displayNumber}</div>
+          <p className={`status${isReady ? ' status--ready' : ''}`} role="status">
+            {STATUS_TEXT[order.status]}
           </p>
+
+          {flashing && (
+            <button type="button" className="btn btn--ring" onClick={onAcknowledge}>
+              استلمت
+            </button>
+          )}
+
+          {order.status === 'created' && alert !== 'on' && (
+            <>
+              <button type="button" className="btn btn--primary btn--big" onClick={() => void onEnable()} disabled={alert === 'busy'}>
+                {alert === 'busy' ? 'جارٍ التفعيل…' : 'فعّل التنبيه'}
+              </button>
+              <p className="muted hint">اضغط الزر وارتاح، هاتفك يرن لما يجهز طلبك.</p>
+              {needsHomeScreenInstall() && (
+                <p className="hint">
+                  على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، وافتح الرابط منها حتى يصلك التنبيه والشاشة مقفلة.
+                </p>
+              )}
+              {alert === 'failed' && <p className="hint">تعذّر التفعيل. ابقَ في هذه الصفحة وسننادي رقمك.</p>}
+            </>
+          )}
+
+          {order.status === 'created' && alert === 'on' && (
+            <div className="hint" role="status">
+              <p>✓ التنبيه مفعّل. اترك هذه الصفحة مفتوحة.</p>
+              {push === 'subscribed' ? (
+                <p className="muted">وإذا قفلت الشاشة سيصلك إشعار أيضاً.</p>
+              ) : (
+                <p className="muted">
+                  {push === 'denied'
+                    ? 'الإشعارات مرفوضة، فالرنين يعمل والصفحة مفتوحة فقط.'
+                    : 'الرنين يعمل والصفحة مفتوحة فقط.'}
+                </p>
+              )}
+            </div>
+          )}
         </>
       )}
     </main>

@@ -10,8 +10,9 @@
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
+    "vapid": "web-push generate-vapid-keys",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
@@ -25,7 +26,8 @@
     "redis": "^6.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
@@ -33,6 +35,7 @@
     "@nestjs/testing": "^12.6.3",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "@types/web-push": "^3.6.4",
     "prisma": "^7.10.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",

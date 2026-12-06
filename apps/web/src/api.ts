@@ -30,6 +30,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   orderByToken: (token: string) => request<Order>(`/orders/by-token/${encodeURIComponent(token)}`),
+  pushPublicKey: () => request<{ publicKey: string }>('/push/public-key'),
+  savePushSubscription: (token: string, subscription: unknown) =>
+    request<{ ok: true }>(`/orders/by-token/${encodeURIComponent(token)}/push`, {
+      method: 'POST',
+      body: JSON.stringify(subscription),
+    }),
   config: () => request<{ publicWebUrl: string }>('/config'),
   listOpen: () => request<Order[]>('/orders/open'),
   createOrder: (displayNumber: string) =>

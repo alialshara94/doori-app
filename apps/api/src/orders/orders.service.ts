@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type Order, type OrderStatus } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrdersGateway } from './orders.gateway.js';
+import { PushService } from './push.service.js';
 import { generateToken } from './token.js';
 
 export type PublicOrder = Pick<
@@ -19,9 +20,12 @@ const DISPLAY_NUMBER_PATTERN = /^[\p{L}\p{N}\-]{1,16}$/u;
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: OrdersGateway,
+    private readonly push: PushService,
   ) {}
 
   async create(displayNumberInput: unknown): Promise<PublicOrder> {
@@ -88,7 +92,12 @@ export class OrdersService {
     }
 
     const result = toPublic(order);
+    // WebSocket and Web Push go out in parallel. A push failure must never
+    // fail the transition: the staff tap has already succeeded.
     this.gateway.emitStatus(result);
+    if (to === 'ready') {
+      void this.push.sendReady(result).catch((err: unknown) => this.logger.warn(`Push failed: ${String(err)}`));
+    }
     return result;
   }
 }
