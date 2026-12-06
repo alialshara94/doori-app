@@ -13,3 +13,25 @@
     transition: none;
   }
 }
+
+/* Shared page backdrop for staff + stats: soft aqua blobs. */
+body:has(.staff),
+body:has(.stats) {
+  background:
+    radial-gradient(circle at 8% 0%, var(--doori-aqua-200) 0, transparent 30%),
+    radial-gradient(circle at 100% 100%, var(--doori-aqua-100) 0, transparent 40%),
+    var(--doori-bg-soft);
+  background-attachment: fixed;
+}
+
+/* Page titles get a small coral-free aqua underline swoosh. */
+.staff h1::after,
+.stats h1::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--doori-aqua-500);
+}

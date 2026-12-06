@@ -34,7 +34,10 @@ h2,
 }
 
 .page--customer {
-  background: var(--doori-bg-soft);
+  background:
+    radial-gradient(circle at 12% 8%, var(--doori-aqua-100) 0, transparent 38%),
+    radial-gradient(circle at 92% 94%, var(--doori-aqua-200) 0, transparent 34%),
+    var(--doori-bg-soft);
   justify-content: center;
   text-align: center;
 }
@@ -271,5 +274,145 @@ h2,
   }
   .order-number {
     font-size: clamp(3rem, 18vh, 5rem);
+  }
+}
+
+/* ---------- Customer page polish ---------- */
+.page--customer > * {
+  animation: rise 0.45s ease-out both;
+}
+.page--customer > :nth-child(2) { animation-delay: 0.05s; }
+.page--customer > :nth-child(3) { animation-delay: 0.1s; }
+.page--customer > :nth-child(4) { animation-delay: 0.15s; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.brand {
+  margin-bottom: 12px;
+}
+
+/* The order "ticket": white card with a dashed tear line. */
+.ticket {
+  position: relative;
+  width: min(100%, 22rem);
+  padding: 22px 20px 20px;
+  border-radius: 28px;
+  background: #fff;
+  border: 2px solid var(--doori-aqua-200);
+  box-shadow: 0 14px 34px rgba(16, 42, 67, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ticket__label {
+  margin: 0;
+  padding: 2px 16px;
+  border-radius: 999px;
+  background: var(--doori-aqua-100);
+  color: var(--doori-aqua-800);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.ticket .order-number {
+  margin-top: 6px;
+  font-size: clamp(4rem, 26vw, 7.5rem);
+  padding-bottom: 14px;
+  border-bottom: 3px dashed var(--doori-aqua-200);
+  width: 100%;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  font-size: 1.4rem;
+}
+
+.status__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.6);
+    opacity: 0.45;
+  }
+}
+
+/* Ready: coral border + ripples. Coral stays reserved for ready/ring. */
+.ticket--ready {
+  border-color: var(--doori-coral-500);
+  box-shadow: 0 0 0 0 rgba(255, 90, 60, 0.5), 0 14px 34px rgba(16, 42, 67, 0.12);
+  animation: ripple 1.6s ease-out infinite;
+}
+
+@keyframes ripple {
+  to {
+    box-shadow: 0 0 0 26px rgba(255, 90, 60, 0), 0 14px 34px rgba(16, 42, 67, 0.12);
+  }
+}
+
+.status--ready {
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: var(--doori-coral-500);
+  color: var(--doori-navy-500);
+}
+
+.icon {
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+.btn--big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(16, 42, 67, 0.22);
+}
+
+.btn--ring {
+  box-shadow: 0 10px 26px rgba(255, 90, 60, 0.45);
+  border-radius: 999px;
+}
+
+.hint__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--doori-aqua-800);
+}
+
+.hint:is(div) {
+  padding: 12px 18px;
+  border-radius: var(--doori-radius);
+  background: #fff;
+  border: 2px solid var(--doori-aqua-200);
+}
+
+.hint:is(div) p {
+  margin: 2px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page--customer > *,
+  .status__dot,
+  .ticket--ready {
+    animation: none;
   }
 }

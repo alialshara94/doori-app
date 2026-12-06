@@ -251,3 +251,21 @@ body:has(.stats) {
     transform: none;
   }
 }
+
+/* Cards rise in softly when the page opens. */
+.stats .card {
+  animation: stats-rise 0.4s ease-out both;
+}
+
+@keyframes stats-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats .card {
+    animation: none;
+  }
+}

@@ -203,7 +203,7 @@ describe('CustomerPage alerts', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'استلمت' }));
     expect(await screen.findByText('هل سمعت الرنين؟')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'سمعته 👍' }));
+    fireEvent.click(screen.getByRole('button', { name: 'سمعته' }));
     expect(eventCalls()).toContainEqual({ type: 'customer_heard', ok: true });
     expect(await screen.findByText(/شكراً لك/)).toBeTruthy();
   });

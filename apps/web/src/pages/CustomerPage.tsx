@@ -19,6 +19,23 @@ type AlertState = 'off' | 'busy' | 'on' | 'failed';
  * phone rings (sound + coral flash + vibration) until the customer taps
  * "استلمت". Web Push covers the case where this page is closed or locked.
  */
+function BellIcon() {
+  return (
+    <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 const AUTO_STOP_MS = 30_000;
 const HOLD_MS = 2000;
 
@@ -190,11 +207,14 @@ export function CustomerPage({ token }: { token: string }) {
 
       {order && (
         <>
-          <p className="muted">رقم طلبك</p>
-          <div className="order-number">{order.displayNumber}</div>
-          <p className={`status${isReady ? ' status--ready' : ''}`} role="status">
-            {STATUS_TEXT[order.status]}
-          </p>
+          <section className={`ticket${isReady ? ' ticket--ready' : ''}`} aria-label="طلبك">
+            <p className="ticket__label">رقم طلبك</p>
+            <div className="order-number">{order.displayNumber}</div>
+            <p className={`status${isReady ? ' status--ready' : ''}`} role="status">
+              <span className="status__dot" aria-hidden="true" />
+              {STATUS_TEXT[order.status]}
+            </p>
+          </section>
 
           {flashing && (
             <button type="button" className="btn btn--ring" onClick={onAcknowledge}>
@@ -210,7 +230,7 @@ export function CustomerPage({ token }: { token: string }) {
                   <p>هل سمعت الرنين؟</p>
                   <div className="card__actions">
                     <button type="button" className="btn btn--primary" onClick={() => onHeard(true)}>
-                      سمعته 👍
+                      سمعته
                     </button>
                     <button type="button" className="btn" onClick={() => onHeard(false)}>
                       ما سمعته
@@ -218,7 +238,7 @@ export function CustomerPage({ token }: { token: string }) {
                   </div>
                 </>
               ) : (
-                <p>شكراً لك! 🙏 رأيك يساعدنا نحسّن التجربة.</p>
+                <p>شكراً لك! رأيك يساعدنا نحسّن التجربة.</p>
               )}
             </div>
           )}
@@ -226,7 +246,8 @@ export function CustomerPage({ token }: { token: string }) {
           {order.status === 'created' && alert !== 'on' && (
             <>
               <button type="button" className="btn btn--primary btn--big" onClick={() => void onEnable()} disabled={alert === 'busy'}>
-                {alert === 'busy' ? 'جارٍ التفعيل…' : 'فعّل التنبيه'}
+                <BellIcon />
+              {alert === 'busy' ? 'جارٍ التفعيل…' : 'فعّل التنبيه'}
               </button>
               <p className="muted hint">اضغط الزر وارتاح، هاتفك يرن لما يجهز طلبك.</p>
               {needsHomeScreenInstall() && (
@@ -240,7 +261,7 @@ export function CustomerPage({ token }: { token: string }) {
 
           {order.status === 'created' && alert === 'on' && (
             <div className="hint" role="status">
-              <p>✓ التنبيه مفعّل. اترك هذه الصفحة مفتوحة.</p>
+              <p className="hint__ok"><CheckIcon /> التنبيه مفعّل. اترك هذه الصفحة مفتوحة.</p>
               {push === 'subscribed' ? (
                 <p className="muted">وإذا قفلت الشاشة سيصلك إشعار أيضاً.</p>
               ) : (
