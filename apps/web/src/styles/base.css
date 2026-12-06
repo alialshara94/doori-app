@@ -52,3 +52,151 @@ body {
 .muted {
   color: var(--doori-text-muted);
 }
+
+/* ---------- Staff screen ---------- */
+.staff {
+  max-width: 720px;
+  margin-inline: auto;
+  width: 100%;
+  align-items: stretch;
+}
+
+.staff__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.live {
+  font-size: 0.9rem;
+  color: var(--doori-neutral-500);
+}
+
+.live--on {
+  color: var(--doori-waiting);
+}
+
+.staff__create {
+  display: flex;
+  gap: 12px;
+}
+
+.staff__create input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 1.5rem;
+  padding: 12px 16px;
+  border: 2px solid var(--doori-neutral-300);
+  border-radius: var(--doori-radius);
+  color: var(--doori-text);
+}
+
+.staff__create input:focus {
+  outline: 3px solid var(--doori-aqua-300);
+  border-color: var(--doori-aqua-500);
+}
+
+.btn {
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 10px 18px;
+  border-radius: var(--doori-radius);
+  border: 2px solid var(--doori-navy-500);
+  background: var(--doori-bg);
+  color: var(--doori-navy-500);
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--doori-button-primary-bg);
+  color: var(--doori-button-primary-text);
+}
+
+/* Coral = "ready" only. */
+.btn--ready {
+  background: var(--doori-button-ring-bg);
+  border-color: var(--doori-button-ring-bg);
+  color: var(--doori-button-ring-text);
+  font-weight: 700;
+}
+
+.btn--link {
+  border-color: transparent;
+  color: var(--doori-link);
+}
+
+.staff__error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--doori-radius);
+  background: var(--doori-neutral-100);
+  border: 2px solid var(--doori-navy-500);
+}
+
+.staff__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--doori-radius);
+  background: var(--doori-bg-soft);
+  border: 2px solid var(--doori-aqua-300);
+}
+
+.staff__qr img {
+  width: min(80vw, 320px);
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.order-number--sm {
+  font-size: 3.5rem;
+}
+
+.staff__list h2 {
+  font-size: 1.2rem;
+  margin: 8px 0;
+}
+
+.staff__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 5rem 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--doori-radius);
+  border: 2px solid var(--doori-neutral-200);
+}
+
+.row--ready {
+  border-color: var(--doori-ready);
+}
+
+.row__number {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.row__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

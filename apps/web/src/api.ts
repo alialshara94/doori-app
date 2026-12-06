@@ -30,4 +30,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   orderByToken: (token: string) => request<Order>(`/orders/by-token/${encodeURIComponent(token)}`),
+  config: () => request<{ publicWebUrl: string }>('/config'),
+  listOpen: () => request<Order[]>('/orders/open'),
+  createOrder: (displayNumber: string) =>
+    request<Order>('/orders', { method: 'POST', body: JSON.stringify({ displayNumber }) }),
+  markReady: (id: string) => request<Order>(`/orders/${id}/ready`, { method: 'POST' }),
+  markCollected: (id: string) => request<Order>(`/orders/${id}/collected`, { method: 'POST' }),
 };
+
+/** The link a customer opens (and the QR encodes) for an order. */
+export const customerUrl = (baseUrl: string, token: string): string => `${baseUrl}/o/${token}`;

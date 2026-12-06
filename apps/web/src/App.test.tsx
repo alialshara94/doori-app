@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+vi.mock('socket.io-client', () => ({ io: () => ({ on: vi.fn(), emit: vi.fn(), disconnect: vi.fn() }) }));
 
 afterEach(() => {
   cleanup();
@@ -8,9 +9,10 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('renders the staff page on /staff', () => {
+  it('renders the staff page on /staff', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]', { status: 200 })));
     render(<App pathname="/staff" />);
-    expect(screen.getByRole('heading', { name: 'شاشة الموظف' })).toBeTruthy();
+    expect(await screen.findByLabelText('رقم الطلب')).toBeTruthy();
   });
 
   it('renders the customer page with the order number and status', async () => {

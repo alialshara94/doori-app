@@ -1,6 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { CustomerPage } from './pages/CustomerPage';
-import { StaffPage } from './pages/StaffPage';
 import { matchRoute } from './router';
+
+// Staff code (QR + socket client) is split out so the customer page stays light.
+const StaffPage = lazy(() => import('./pages/StaffPage'));
 
 export function App({ pathname = window.location.pathname }: { pathname?: string }) {
   const route = matchRoute(pathname);
@@ -8,7 +11,11 @@ export function App({ pathname = window.location.pathname }: { pathname?: string
     case 'customer':
       return <CustomerPage token={route.token} />;
     case 'staff':
-      return <StaffPage />;
+      return (
+        <Suspense fallback={<p className="page muted">جارٍ التحميل…</p>}>
+          <StaffPage />
+        </Suspense>
+      );
     default:
       return (
         <main className="page page--customer">

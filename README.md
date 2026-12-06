@@ -41,5 +41,6 @@ pnpm test
 | GET | `/api/orders/by-token/:token` | طلب الزبون |
 | POST | `/api/orders/:id/ready` | جاهز، ويبث `order:status` عبر Socket.IO |
 | POST | `/api/orders/:id/collected` | تم التسليم |
+| GET | `/api/config` | الرابط العام الذي يُكتب داخل QR (`PUBLIC_WEB_URL`) |
 
 Socket.IO: الزبون يرسل `order:join { token }`، والموظف يرسل `staff:join`، ويستقبل الاثنان `order:status`.
