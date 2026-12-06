@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { api, type Order, type OrderStatus } from '../api';
+import { api, type CustomerOrder, type Order, type OrderStatus, type Venue } from '../api';
 import { createRinger } from '../alerts/ringer';
 import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
 import { createWakeLock } from '../alerts/wakeLock';
@@ -10,7 +10,7 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
   collected: 'تم الاستلام',
 };
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; order: Order };
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; order: CustomerOrder };
 type AlertState = 'off' | 'busy' | 'on' | 'failed';
 
 /**
@@ -90,7 +90,9 @@ export function CustomerPage({ token }: { token: string }) {
         socket.emit('order:join', { token });
         void refresh(); // catch up on anything missed while offline
       });
-      socket.on('order:status', (o: Order) => setState({ kind: 'ok', order: o }));
+      socket.on('order:status', (o: Order) =>
+        setState((s) => (s.kind === 'ok' ? { kind: 'ok', order: { ...s.order, ...o } } : s)),
+      );
       disconnect = () => socket.disconnect();
     });
 
@@ -201,7 +203,11 @@ export function CustomerPage({ token }: { token: string }) {
           <span>{hold.left}</span>
         </div>
       )}
-      <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
+      {order ? (
+        <VenueHeader venue={order.venue} />
+      ) : (
+        <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
+      )}
       {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
 
@@ -215,6 +221,8 @@ export function CustomerPage({ token }: { token: string }) {
               {STATUS_TEXT[order.status]}
             </p>
           </section>
+
+          {order.venue.welcome && !flashing && <p className="welcome">{order.venue.welcome}</p>}
 
           {flashing && (
             <button type="button" className="btn btn--ring" onClick={onAcknowledge}>
@@ -273,8 +281,44 @@ export function CustomerPage({ token }: { token: string }) {
               )}
             </div>
           )}
+          {(acknowledged || order.status === 'collected') && <VenueLinks venue={order.venue} />}
         </>
       )}
+      {order && (
+        <footer className="powered">
+          <img src="/doori-horizontal-color.svg" alt="دوري" height={18} /> <span>خدمة تنبيه الطلبات</span>
+        </footer>
+      )}
     </main>
+  );
+}
+
+/** Venue logo (or just its name) at the top of the customer page. */
+function VenueHeader({ venue }: { venue: Venue }) {
+  return (
+    <header className="venue-head">
+      {venue.logoUrl ? <img src={venue.logoUrl} alt={venue.name} referrerPolicy="no-referrer" /> : null}
+      <h1>{venue.name}</h1>
+    </header>
+  );
+}
+
+/** Marketing links the venue chose: review, instagram, website, phone. */
+function VenueLinks({ venue }: { venue: Venue }) {
+  const links = [
+    venue.reviewUrl && { href: venue.reviewUrl, label: 'قيّم تجربتك' },
+    venue.instagramUrl && { href: venue.instagramUrl, label: 'تابعنا على إنستغرام' },
+    venue.websiteUrl && { href: venue.websiteUrl, label: 'موقعنا' },
+    venue.phone && { href: `tel:${venue.phone.replace(/[^\d+]/g, '')}`, label: `اتصل بنا ${venue.phone}` },
+  ].filter((l): l is { href: string; label: string } => Boolean(l));
+  if (links.length === 0) return null;
+  return (
+    <nav className="venue-links" aria-label="روابط المحل">
+      {links.map((l) => (
+        <a key={l.href} className="btn" href={l.href} target="_blank" rel="noopener noreferrer">
+          {l.label}
+        </a>
+      ))}
+    </nav>
   );
 }

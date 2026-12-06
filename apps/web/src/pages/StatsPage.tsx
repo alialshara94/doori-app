@@ -1,8 +1,10 @@
+import { VenueNav } from './auth';
 import { CupIcon } from './CupIcon';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
 import '../styles/cards.css';
 import '../styles/stats.css';
+import '../styles/forms.css';
 import { DEVICE_LABEL, pct, REACH_VERDICT, SCAN_VERDICT, seconds, VERDICT_TEXT, type Verdict } from './statsFormat';
 
 const REFRESH_MS = 10_000;
@@ -81,6 +83,7 @@ export default function StatsPage() {
           </a>
         </div>
       </header>
+      <VenueNav current="stats" />
 
       <h1>
         إحصاءات التجربة <CupIcon />

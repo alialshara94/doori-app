@@ -3,6 +3,8 @@ import { io } from 'socket.io-client';
 import { api, customerUrl, type Order } from '../api';
 import '../styles/cards.css';
 import '../styles/staff.css';
+import '../styles/forms.css';
+import { VenueNav } from './auth';
 import { CupIcon } from './CupIcon';
 import { applyOrderUpdate, waitText } from './staffOrders';
 
@@ -116,6 +118,7 @@ export default function StaffPage() {
           {live ? 'متصل' : 'غير متصل'}
         </span>
       </header>
+      <VenueNav current="staff" />
 
       <h1>
         الكاونتر <CupIcon />

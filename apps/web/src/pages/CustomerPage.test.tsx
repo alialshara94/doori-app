@@ -27,6 +27,7 @@ vi.mock('../alerts/push', () => ({
 import { CustomerPage } from './CustomerPage';
 
 const TOKEN = 'abcDEF234567';
+const VENUE = { slug: 'cafe-noor', name: 'مقهى النور', logoUrl: null, welcome: 'أهلاً بك', websiteUrl: null, reviewUrl: 'https://g.page/r/x', instagramUrl: null, phone: null };
 const order = (over: Partial<Order> = {}): Order => ({
   id: '1',
   displayNumber: '47',
@@ -39,7 +40,7 @@ const order = (over: Partial<Order> = {}): Order => ({
 });
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(order()), { status: 200 })));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...order(), venue: VENUE }), { status: 200 })));
   vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
   enablePush.mockResolvedValue('subscribed');
 });
@@ -224,5 +225,24 @@ describe('CustomerPage alerts', () => {
     await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
     act(() => handlers['order:status'](order({ status: 'collected' })));
     await waitFor(() => expect(wake.release).toHaveBeenCalled());
+  });
+});
+
+describe('CustomerPage venue branding', () => {
+  it('shows the venue name and welcome message, and the review link after acknowledging', async () => {
+    render(<CustomerPage token={TOKEN} />);
+    expect(await screen.findByRole('heading', { name: 'مقهى النور' })).toBeTruthy();
+    expect(screen.getByText('أهلاً بك')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'قيّم تجربتك' })).toBeNull();
+
+    await enable();
+    await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
+    act(() => handlers['order:status'](order({ status: 'ready' })));
+    fireEvent.click(await screen.findByRole('button', { name: 'استلمت' }));
+    const link = await screen.findByRole('link', { name: 'قيّم تجربتك' });
+    expect(link.getAttribute('href')).toBe('https://g.page/r/x');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    // the venue survives the socket update (which carries no venue)
+    expect(screen.getByRole('heading', { name: 'مقهى النور' })).toBeTruthy();
   });
 });

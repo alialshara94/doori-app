@@ -1,3 +1,4 @@
+import { withMe } from './testUtils';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Order } from '../api';
@@ -54,7 +55,7 @@ afterEach(() => {
 
 describe('StaffPage', () => {
   it('creates an order, shows its QR and lists it', async () => {
-    render(<StaffPage />);
+    render(withMe(<StaffPage />));
     fireEvent.change(screen.getByLabelText('رقم الطلب'), { target: { value: '47' } });
     fireEvent.click(screen.getByRole('button', { name: 'أنشئ' }));
 
@@ -65,7 +66,7 @@ describe('StaffPage', () => {
   });
 
   it('does not submit an empty number', () => {
-    render(<StaffPage />);
+    render(withMe(<StaffPage />));
     expect((screen.getByRole('button', { name: 'أنشئ' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -78,7 +79,7 @@ describe('StaffPage', () => {
       if (url === '/api/orders/1/collected') return Promise.resolve(json(order({ status: 'collected' }), 201));
       return Promise.resolve(new Response('', { status: 404 }));
     });
-    render(<StaffPage />);
+    render(withMe(<StaffPage />));
 
     fireEvent.click(await screen.findByRole('button', { name: 'جاهز' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'جاهز' })).toBeNull());
@@ -92,7 +93,7 @@ describe('StaffPage', () => {
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/orders/open' ? json([order()]) : json({ publicWebUrl: 'x' })),
     );
-    render(<StaffPage />);
+    render(withMe(<StaffPage />));
     await screen.findByText('قيد التحضير', { selector: '.order__status' });
     socketHandlers['order:status'](order({ status: 'ready' }));
     expect(await screen.findByText('جاهز', { selector: '.order__status' })).toBeTruthy();

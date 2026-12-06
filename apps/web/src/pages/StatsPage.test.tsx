@@ -1,3 +1,4 @@
+import { withMe } from './testUtils';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Stats } from '../api';
@@ -32,7 +33,7 @@ afterEach(() => {
 describe('StatsPage', () => {
   it('shows a friendly empty state when there are no orders', async () => {
     mockStats(base);
-    render(<StatsPage />);
+    render(withMe(<StatsPage />));
     expect(await screen.findByText(/لسه ما في طلبات/)).toBeTruthy();
     expect(screen.getAllByText('بانتظار الأرقام').length).toBeGreaterThan(0);
   });
@@ -52,7 +53,7 @@ describe('StatsPage', () => {
         },
       },
     });
-    render(<StatsPage />);
+    render(withMe(<StatsPage />));
 
     const hero = await screen.findByLabelText('وصول التنبيه');
     expect(within(hero).getAllByText('100%').length).toBeGreaterThan(0);
@@ -70,20 +71,20 @@ describe('StatsPage', () => {
 
   it('warns when reach is below the "stop" line', async () => {
     mockStats({ ...base, funnel: { ...base.funnel, orders: 5, readyEnabled: 5, delivered: 2 }, rates: { scan: 1, enable: 1, reach: 0.4 } });
-    render(<StatsPage />);
+    render(withMe(<StatsPage />));
     expect(await screen.findByText('نراجع الفكرة')).toBeTruthy();
   });
 
   it('offers the CSV export', async () => {
     mockStats(base);
-    render(<StatsPage />);
+    render(withMe(<StatsPage />));
     const link = (await screen.findByRole('link', { name: 'تصدير CSV' })) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/api/stats/events.csv');
   });
 
   it('shows an error if the server is unreachable', async () => {
     mockStats('error');
-    render(<StatsPage />);
+    render(withMe(<StatsPage />));
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });

@@ -9,10 +9,22 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('renders the staff page on /staff', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]', { status: 200 })));
-    render(<App pathname="/staff" />);
+  it('renders the venue staff page for the logged-in owner', async () => {
+    const me = { id: 'u', email: 'o@x.com', role: 'owner', venue: { id: 'v', slug: 'cafe-noor', name: 'مقهى النور' } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(new Response(String(url).endsWith('/auth/me') ? JSON.stringify(me) : '[]', { status: 200 })),
+      ),
+    );
+    render(<App pathname="/v/cafe-noor/staff" />);
     expect(await screen.findByLabelText('رقم الطلب')).toBeTruthy();
+    expect(screen.getAllByText(/مقهى النور/).length).toBeGreaterThan(0);
+  });
+
+  it('shows the login page on /login', async () => {
+    render(<App pathname="/login" />);
+    expect(await screen.findByRole('button', { name: 'دخول' })).toBeTruthy();
   });
 
   it('renders the customer page with the order number and status', async () => {
@@ -28,6 +40,7 @@ describe('App', () => {
             createdAt: new Date().toISOString(),
             readyAt: null,
             collectedAt: null,
+            venue: { slug: 'cafe-noor', name: 'مقهى النور', logoUrl: null, welcome: 'أهلاً بك', websiteUrl: null, reviewUrl: null, instagramUrl: null, phone: null },
           }),
           { status: 200 },
         ),
