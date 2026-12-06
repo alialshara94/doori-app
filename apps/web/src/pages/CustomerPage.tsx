@@ -19,6 +19,8 @@ type AlertState = 'off' | 'busy' | 'on' | 'failed';
  * phone rings (sound + coral flash + vibration) until the customer taps
  * "استلمت". Web Push covers the case where this page is closed or locked.
  */
+const AUTO_STOP_MS = 30_000;
+
 export function CustomerPage({ token }: { token: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [alert, setAlert] = useState<AlertState>('off');
@@ -96,6 +98,13 @@ export function CustomerPage({ token }: { token: string }) {
     return () => ringer.stop();
   }, [ringing, ringer, token]);
 
+  // Never ring forever: stop by itself after a short while.
+  useEffect(() => {
+    if (!ringing) return;
+    const timer = setTimeout(() => setAcknowledged(true), AUTO_STOP_MS);
+    return () => clearTimeout(timer);
+  }, [ringing]);
+
   // Let the screen sleep again once the order is done.
   useEffect(() => {
     if (order?.status === 'collected') wakeLock.release();
@@ -128,7 +137,12 @@ export function CustomerPage({ token }: { token: string }) {
   }
 
   return (
-    <main className={`page page--customer${flashing ? ' page--ringing' : ''}`} dir="rtl" lang="ar">
+    <main
+      className={`page page--customer${flashing ? ' page--ringing' : ''}`}
+      dir="rtl"
+      lang="ar"
+      onClick={flashing ? onAcknowledge : undefined}
+    >
       <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
       {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}

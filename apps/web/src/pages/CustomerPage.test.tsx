@@ -97,6 +97,38 @@ describe('CustomerPage alerts', () => {
     expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
   });
 
+  it('stops when the customer taps anywhere on the screen', async () => {
+    render(<CustomerPage token={TOKEN} />);
+    await enable();
+    await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
+    act(() => handlers['order:status'](order({ status: 'ready' })));
+    await waitFor(() => expect(ringer.start).toHaveBeenCalled());
+
+    ringer.stop.mockClear();
+    fireEvent.click(screen.getByText('طلبك جاهز!'));
+    expect(ringer.stop).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
+  });
+
+  it('stops by itself after 30 seconds', async () => {
+    render(<CustomerPage token={TOKEN} />);
+    await enable();
+    await waitFor(() => expect(handlers['order:status']).toBeTypeOf('function'));
+    vi.useFakeTimers();
+    try {
+      act(() => handlers['order:status'](order({ status: 'ready' })));
+      expect(ringer.start).toHaveBeenCalled();
+      ringer.stop.mockClear();
+      act(() => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(ringer.stop).toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'استلمت' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('flashes but does not ring if the customer never enabled the alert', async () => {
     render(<CustomerPage token={TOKEN} />);
     await screen.findByText('47');
