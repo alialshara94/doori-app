@@ -6,11 +6,13 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
+import { sessionFromCookieHeader } from '../auth/session.js';
 import { isValidToken } from './token.js';
 import type { PublicOrder } from './orders.service.js';
 
 export const orderRoom = (token: string): string => `order:${token}`;
-export const STAFF_ROOM = 'staff';
+/** One staff room per venue: a venue only ever hears its own orders. */
+export const staffRoom = (venueId: string): string => `staff:${venueId}`;
 
 /**
  * Real-time channel. A customer page joins the room of its own order token;
@@ -31,12 +33,15 @@ export class OrdersGateway {
 
   @SubscribeMessage('staff:join')
   joinStaff(@ConnectedSocket() client: Socket): { ok: boolean } {
-    void client.join(STAFF_ROOM);
+    // The staff room is chosen from the login cookie, never from client input.
+    const user = sessionFromCookieHeader(client.handshake.headers.cookie);
+    if (user?.role !== 'owner' || !user.venueId) return { ok: false };
+    void client.join(staffRoom(user.venueId));
     return { ok: true };
   }
 
-  emitStatus(order: PublicOrder): void {
+  emitStatus(order: PublicOrder, venueId: string): void {
     if (!this.server) return;
-    this.server.to(orderRoom(order.token)).to(STAFF_ROOM).emit('order:status', order);
+    this.server.to(orderRoom(order.token)).to(staffRoom(venueId)).emit('order:status', order);
   }
 }

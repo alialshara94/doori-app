@@ -1,18 +1,22 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Controller, Get, Header, UseGuards } from '@nestjs/common';
+import { AuthGuard, CurrentVenueId, Roles } from '../auth/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toCsv } from './csv.js';
 import { detectDevice } from './device.js';
 import { computeStats, type StatsResult } from './stats.js';
 
 @Controller('stats')
+@UseGuards(AuthGuard)
+@Roles('owner')
 export class StatsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  async stats(): Promise<StatsResult> {
+  async stats(@CurrentVenueId() venueId: string): Promise<StatsResult> {
     const [orders, events] = await Promise.all([
-      this.prisma.order.findMany({ select: { id: true, readyAt: true } }),
+      this.prisma.order.findMany({ where: { venueId }, select: { id: true, readyAt: true } }),
       this.prisma.event.findMany({
+        where: { order: { venueId } },
         select: { orderId: true, type: true, channel: true, ok: true, latencyMs: true, userAgent: true },
         orderBy: { id: 'asc' },
       }),
@@ -23,8 +27,9 @@ export class StatsController {
   @Get('events.csv')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="doori-events.csv"')
-  async csv(): Promise<string> {
+  async csv(@CurrentVenueId() venueId: string): Promise<string> {
     const events = await this.prisma.event.findMany({
+      where: { order: { venueId } },
       orderBy: { id: 'asc' },
       include: { order: { select: { displayNumber: true } } },
     });

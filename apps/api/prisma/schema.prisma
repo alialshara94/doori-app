@@ -20,6 +20,9 @@ enum OrderStatus {
 
 model Order {
   id                String             @id @default(uuid()) @db.Uuid
+  /// The venue (cafe/restaurant) this order belongs to. Every staff query is scoped by it.
+  venueId           String             @map("venue_id") @db.Uuid
+  venue             Venue              @relation(fields: [venueId], references: [id])
   displayNumber     String             @map("display_number") @db.VarChar(16)
   /// Random, unguessable token used in the customer link /o/:token
   token             String             @unique @db.VarChar(32)
@@ -30,7 +33,7 @@ model Order {
   pushSubscriptions PushSubscription[]
   events            Event[]
 
-  @@index([status, createdAt])
+  @@index([venueId, status, createdAt])
   @@map("orders")
 }
 
@@ -83,4 +86,69 @@ model Event {
   @@index([orderId])
   @@index([type, createdAt])
   @@map("events")
+}
+
+enum UserRole {
+  admin
+  owner
+
+  @@map("user_role")
+}
+
+enum AccessRequestStatus {
+  pending
+  approved
+  rejected
+
+  @@map("access_request_status")
+}
+
+/// A cafe / restaurant using Doori. Its public profile is shown to its customers.
+model Venue {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// URL-safe id used in staff links: /v/<slug>/staff
+  slug         String   @unique @db.VarChar(40)
+  name         String   @db.VarChar(80)
+  logoUrl      String?  @map("logo_url") @db.VarChar(500)
+  welcome      String?  @db.VarChar(280)
+  websiteUrl   String?  @map("website_url") @db.VarChar(500)
+  reviewUrl    String?  @map("review_url") @db.VarChar(500)
+  instagramUrl String?  @map("instagram_url") @db.VarChar(500)
+  phone        String?  @db.VarChar(32)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  orders       Order[]
+  users        User[]
+
+  @@map("venues")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(254)
+  /// scrypt hash: "salt:hash" (hex)
+  passwordHash String   @map("password_hash") @db.VarChar(200)
+  role         UserRole
+  /// null for the system admin
+  venueId      String?  @map("venue_id") @db.Uuid
+  venue        Venue?   @relation(fields: [venueId], references: [id])
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([venueId])
+  @@map("users")
+}
+
+/// "I want to use Doori" form from a venue. The admin approves or rejects it.
+model AccessRequest {
+  id         String              @id @default(uuid()) @db.Uuid
+  venueName  String              @map("venue_name") @db.VarChar(80)
+  email      String              @db.VarChar(254)
+  phone      String?             @db.VarChar(32)
+  note       String?             @db.VarChar(500)
+  status     AccessRequestStatus @default(pending)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime?           @map("resolved_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("access_requests")
 }

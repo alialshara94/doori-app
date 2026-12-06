@@ -7,11 +7,13 @@ import type { EventsService } from '../events/events.service.js';
 import type { PushService } from './push.service.js';
 import { isValidToken } from './token.js';
 
+const VENUE = '1d2f3a4b-0000-4000-8000-00000000aaaa';
 const ID = '7b1c4e1a-2f0d-4c2a-9d0e-1a2b3c4d5e6f';
 
 function makeOrder(overrides: Partial<Order> = {}): Order {
   return {
     id: ID,
+    venueId: VENUE,
     displayNumber: '47',
     token: 'abcDEF234567',
     status: 'created',
@@ -23,9 +25,11 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
 }
 
 function setup() {
+  const findUnique = vi.fn();
   const order = {
     create: vi.fn(),
-    findUnique: vi.fn(),
+    findUnique,
+    findFirst: findUnique,
     findMany: vi.fn(),
     updateMany: vi.fn(),
   };
@@ -42,7 +46,7 @@ describe('OrdersService.create', () => {
     const { service, order } = setup();
     order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
 
-    const result = await service.create('  47 ');
+    const result = await service.create(VENUE, '  47 ');
 
     const data = order.create.mock.calls[0][0].data;
     expect(data.displayNumber).toBe('47');
@@ -53,13 +57,13 @@ describe('OrdersService.create', () => {
   it('accepts Arabic digits and letters', async () => {
     const { service, order } = setup();
     order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
-    await expect(service.create('٤٧')).resolves.toMatchObject({ displayNumber: '٤٧' });
-    await expect(service.create('A-12')).resolves.toMatchObject({ displayNumber: 'A-12' });
+    await expect(service.create(VENUE, '٤٧')).resolves.toMatchObject({ displayNumber: '٤٧' });
+    await expect(service.create(VENUE, 'A-12')).resolves.toMatchObject({ displayNumber: 'A-12' });
   });
 
   it.each([undefined, '', '   ', 'x'.repeat(17), '<script>', null])('rejects %p', async (input) => {
     const { service, order } = setup();
-    await expect(service.create(input)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(VENUE, input)).rejects.toBeInstanceOf(BadRequestException);
     expect(order.create).not.toHaveBeenCalled();
   });
 
@@ -70,11 +74,36 @@ describe('OrdersService.create', () => {
       .mockRejectedValueOnce(collision)
       .mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
 
-    await service.create('5');
+    await service.create(VENUE, '5');
 
     expect(order.create).toHaveBeenCalledTimes(2);
     const [first, second] = order.create.mock.calls.map((c) => c[0].data.token);
     expect(first).not.toBe(second);
+  });
+});
+
+describe('OrdersService tenant isolation', () => {
+  it('only transitions orders of the caller venue', async () => {
+    const { service, order } = setup();
+    order.updateMany.mockResolvedValue({ count: 0 });
+    order.findUnique.mockResolvedValue(null); // the order belongs to another venue
+    await expect(service.markReady('other-venue', ID)).rejects.toBeInstanceOf(NotFoundException);
+    expect(order.updateMany.mock.calls[0][0].where.venueId).toBe('other-venue');
+    expect(order.findFirst.mock.calls[0][0].where).toEqual({ id: ID, venueId: 'other-venue' });
+  });
+
+  it('lists only open orders of the venue', async () => {
+    const { service, order } = setup();
+    order.findMany.mockResolvedValue([]);
+    await service.listOpen('v-1');
+    expect(order.findMany.mock.calls[0][0].where.venueId).toBe('v-1');
+  });
+
+  it('creates orders inside the caller venue', async () => {
+    const { service, order } = setup();
+    order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+    await service.create('v-2', '9');
+    expect(order.create.mock.calls[0][0].data.venueId).toBe('v-2');
   });
 });
 
@@ -84,14 +113,14 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
 
-    const result = await service.markReady(ID);
+    const result = await service.markReady(VENUE, ID);
 
     const args = order.updateMany.mock.calls[0][0];
-    expect(args.where).toEqual({ id: ID, status: { in: ['created'] } });
+    expect(args.where).toEqual({ id: ID, venueId: VENUE, status: { in: ['created'] } });
     expect(args.data.status).toBe('ready');
     expect(args.data.readyAt).toBeInstanceOf(Date);
     expect(result.status).toBe('ready');
-    expect(gateway.emitStatus).toHaveBeenCalledWith(result);
+    expect(gateway.emitStatus).toHaveBeenCalledWith(result, VENUE);
   });
 
   it('marks collected from created or ready', async () => {
@@ -99,7 +128,7 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
 
-    await service.markCollected(ID);
+    await service.markCollected(VENUE, ID);
 
     const args = order.updateMany.mock.calls[0][0];
     expect(args.where.status).toEqual({ in: ['created', 'ready'] });
@@ -111,7 +140,7 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected' }));
 
-    await expect(service.markReady(ID)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.markReady(VENUE, ID)).rejects.toBeInstanceOf(ConflictException);
     expect(gateway.emitStatus).not.toHaveBeenCalled();
   });
 
@@ -119,7 +148,7 @@ describe('OrdersService transitions', () => {
     const { service, order } = setup();
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(null);
-    await expect(service.markReady(ID)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.markReady(VENUE, ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 
@@ -128,7 +157,7 @@ describe('OrdersService push on ready', () => {
     const { service, order, push } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
-    const result = await service.markReady(ID);
+    const result = await service.markReady(VENUE, ID);
     expect(push.sendReady).toHaveBeenCalledWith(result);
   });
 
@@ -137,14 +166,14 @@ describe('OrdersService push on ready', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
     push.sendReady.mockRejectedValue(new Error('push service down'));
-    await expect(service.markReady(ID)).resolves.toMatchObject({ status: 'ready' });
+    await expect(service.markReady(VENUE, ID)).resolves.toMatchObject({ status: 'ready' });
   });
 
   it('does not push when an order is collected', async () => {
     const { service, order, push } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
-    await service.markCollected(ID);
+    await service.markCollected(VENUE, ID);
     expect(push.sendReady).not.toHaveBeenCalled();
   });
 });
@@ -156,7 +185,7 @@ describe('OrdersService events', () => {
     order.findUnique.mockResolvedValue(
       makeOrder({ status: 'collected', readyAt: new Date(1_000), collectedAt: new Date(61_000) }),
     );
-    await service.markCollected(ID);
+    await service.markCollected(VENUE, ID);
     expect(events.record).toHaveBeenCalledWith({ orderId: ID, type: 'collected', latencyMs: 60_000 });
   });
 
@@ -164,7 +193,7 @@ describe('OrdersService events', () => {
     const { service, order, events } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
-    await service.markReady(ID);
+    await service.markReady(VENUE, ID);
     expect(events.record).not.toHaveBeenCalled();
   });
 });
@@ -173,9 +202,9 @@ describe('OrdersService reads', () => {
   it('lists only open orders, oldest first', async () => {
     const { service, order } = setup();
     order.findMany.mockResolvedValue([makeOrder()]);
-    await service.listOpen();
+    await service.listOpen(VENUE);
     expect(order.findMany).toHaveBeenCalledWith({
-      where: { status: { in: ['created', 'ready'] } },
+      where: { venueId: VENUE, status: { in: ['created', 'ready'] } },
       orderBy: { createdAt: 'asc' },
     });
   });

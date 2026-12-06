@@ -5,11 +5,14 @@ import { OrdersGateway } from './orders.gateway.js';
 import { EventsService } from '../events/events.service.js';
 import { PushService } from './push.service.js';
 import { generateToken } from './token.js';
+import { toPublicVenue, type PublicVenue } from '../venues/venues.service.js';
 
 export type PublicOrder = Pick<
   Order,
   'id' | 'displayNumber' | 'token' | 'status' | 'createdAt' | 'readyAt' | 'collectedAt'
 >;
+
+export type CustomerOrder = PublicOrder & { venue: PublicVenue };
 
 /** Which states each target status may be reached from. */
 const ALLOWED_FROM: Record<Exclude<OrderStatus, 'created'>, OrderStatus[]> = {
@@ -30,7 +33,7 @@ export class OrdersService {
     private readonly events: EventsService,
   ) {}
 
-  async create(displayNumberInput: unknown): Promise<PublicOrder> {
+  async create(venueId: string, displayNumberInput: unknown): Promise<PublicOrder> {
     const displayNumber = typeof displayNumberInput === 'string' || typeof displayNumberInput === 'number'
       ? String(displayNumberInput).trim()
       : '';
@@ -42,7 +45,7 @@ export class OrdersService {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const order = await this.prisma.order.create({
-          data: { displayNumber, token: generateToken() },
+          data: { venueId, displayNumber, token: generateToken() },
         });
         return toPublic(order);
       } catch (err) {
@@ -53,29 +56,30 @@ export class OrdersService {
     throw new ConflictException('Could not allocate a unique token');
   }
 
-  async findByToken(token: string): Promise<PublicOrder> {
-    const order = await this.prisma.order.findUnique({ where: { token } });
+  /** Customer view: the order plus the venue profile (name, logo, welcome...). */
+  async findByToken(token: string): Promise<CustomerOrder> {
+    const order = await this.prisma.order.findUnique({ where: { token }, include: { venue: true } });
     if (!order) throw new NotFoundException('Order not found');
-    return toPublic(order);
+    return { ...toPublic(order), venue: toPublicVenue(order.venue) };
   }
 
-  async listOpen(): Promise<PublicOrder[]> {
+  async listOpen(venueId: string): Promise<PublicOrder[]> {
     const orders = await this.prisma.order.findMany({
-      where: { status: { in: ['created', 'ready'] } },
+      where: { venueId, status: { in: ['created', 'ready'] } },
       orderBy: { createdAt: 'asc' },
     });
     return orders.map(toPublic);
   }
 
-  markReady(id: string): Promise<PublicOrder> {
-    return this.transition(id, 'ready');
+  markReady(venueId: string, id: string): Promise<PublicOrder> {
+    return this.transition(venueId, id, 'ready');
   }
 
-  markCollected(id: string): Promise<PublicOrder> {
-    return this.transition(id, 'collected');
+  markCollected(venueId: string, id: string): Promise<PublicOrder> {
+    return this.transition(venueId, id, 'collected');
   }
 
-  private async transition(id: string, to: 'ready' | 'collected'): Promise<PublicOrder> {
+  private async transition(venueId: string, id: string, to: 'ready' | 'collected'): Promise<PublicOrder> {
     const now = new Date();
     const data: Prisma.OrderUpdateManyMutationInput =
       to === 'ready' ? { status: 'ready', readyAt: now } : { status: 'collected', collectedAt: now };
@@ -83,11 +87,11 @@ export class OrdersService {
     // Conditional update: only succeeds if the order is still in an allowed state,
     // so two staff taps cannot double-transition an order.
     const { count } = await this.prisma.order.updateMany({
-      where: { id, status: { in: ALLOWED_FROM[to] } },
+      where: { id, venueId, status: { in: ALLOWED_FROM[to] } },
       data,
     });
 
-    const order = await this.prisma.order.findUnique({ where: { id } });
+    const order = await this.prisma.order.findFirst({ where: { id, venueId } });
     if (!order) throw new NotFoundException('Order not found');
     if (count === 0) {
       throw new ConflictException(`Order is ${order.status}; cannot mark as ${to}`);
@@ -96,7 +100,7 @@ export class OrdersService {
     const result = toPublic(order);
     // WebSocket and Web Push go out in parallel. A push failure must never
     // fail the transition: the staff tap has already succeeded.
-    this.gateway.emitStatus(result);
+    this.gateway.emitStatus(result, venueId);
     if (to === 'collected') {
       void this.events.record({
         orderId: order.id,
