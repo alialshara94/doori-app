@@ -1,3 +1,4 @@
+import { CupIcon } from './CupIcon';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
 import '../styles/cards.css';
@@ -82,7 +83,7 @@ export default function StatsPage() {
       </header>
 
       <h1>
-        إحصاءات التجربة <span aria-hidden="true">☕</span>
+        إحصاءات التجربة <CupIcon />
       </h1>
 
       {error && !stats && <p role="alert" className="stats__note">تعذّر الاتصال بالخادم. تأكد أنه شغّال وحدّث الصفحة.</p>}

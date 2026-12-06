@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { api, customerUrl, type Order } from '../api';
 import '../styles/cards.css';
 import '../styles/staff.css';
+import { CupIcon } from './CupIcon';
 import { applyOrderUpdate, waitText } from './staffOrders';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
@@ -114,7 +115,7 @@ export default function StaffPage() {
       </header>
 
       <h1>
-        الكاونتر <span aria-hidden="true">☕</span>
+        الكاونتر <CupIcon />
       </h1>
 
       <form className="card create" onSubmit={onCreate}>
@@ -162,8 +163,8 @@ export default function StaffPage() {
 
         {orders.length === 0 ? (
           <div className="card empty">
-            <span className="empty__icon" aria-hidden="true">
-              ☕
+            <span className="empty__icon">
+              <CupIcon size="2.6rem" />
             </span>
             <p>
               <strong>ما في طلبات مفتوحة</strong>

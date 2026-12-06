@@ -5,7 +5,7 @@
   min-height: 100dvh;
   max-width: 920px;
   margin-inline: auto;
-  padding: 16px 16px 56px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -252,6 +252,7 @@ body:has(.staff) {
 
 .order__more {
   align-self: flex-start;
+  min-width: 48px;
 }
 
 /* Ready = the only place coral is used on this screen. */
@@ -303,5 +304,18 @@ body:has(.staff) {
   }
   .order:hover {
     transform: none;
+  }
+}
+
+/* Narrow phones: stack the number box above the button so both stay usable. */
+@media (max-width: 380px) {
+  .create__row {
+    flex-direction: column;
+  }
+  .create .btn {
+    width: 100%;
+  }
+  .create input {
+    font-size: 1.7rem;
   }
 }

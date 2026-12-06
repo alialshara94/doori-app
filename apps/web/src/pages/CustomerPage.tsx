@@ -176,7 +176,7 @@ export function CustomerPage({ token }: { token: string }) {
       onPointerLeave={cancelHold}
     >
       {hold && (
-        <div className="hold" style={{ left: hold.x, top: hold.y, ['--hold-ms' as string]: `${HOLD_MS}ms` }} aria-hidden="true">
+        <div className="hold" style={{ left: Math.min(Math.max(hold.x, 48), window.innerWidth - 48), top: Math.min(Math.max(hold.y, 48), window.innerHeight - 48), ['--hold-ms' as string]: `${HOLD_MS}ms` }} aria-hidden="true">
           <svg viewBox="0 0 100 100">
             <circle className="hold__track" cx="50" cy="50" r="42" />
             <circle className="hold__fill" cx="50" cy="50" r="42" />
