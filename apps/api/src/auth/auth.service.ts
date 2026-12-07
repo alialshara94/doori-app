@@ -46,6 +46,8 @@ export class AuthService implements OnModuleInit {
       } else if (!verifyPassword(password, existing.passwordHash)) {
         await this.prisma.user.update({ where: { id: existing.id }, data: { passwordHash: hashPassword(password) } });
         this.logger.log(`System admin password updated from ADMIN_PASSWORD: ${email}`);
+      } else {
+        this.logger.log(`System admin ready: ${email}`);
       }
     } catch (err) {
       this.logger.error(`Could not ensure the admin user: ${String(err)}`);
