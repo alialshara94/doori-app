@@ -28,7 +28,7 @@ export default function LoginPage() {
       setError(
         err instanceof ApiError && err.status === 401 && /Too many/.test(err.message)
           ? 'محاولات كثيرة، جرّب بعد قليل'
-          : 'الإيميل أو كلمة السر غير صحيحة',
+          : 'بيانات الدخول غير صحيحة',
       );
       setBusy(false);
     }
@@ -43,10 +43,11 @@ export default function LoginPage() {
       </div>
       <form className="card form" onSubmit={onSubmit}>
         <label>
-          الإيميل
-          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
+          الإيميل أو اسم المستخدم
+          <input type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
         </label>
         <PasswordField value={password} onChange={setPassword} />
+        <small className="muted">الكاشير يكتب رمزه (PIN) بخانة كلمة السر.</small>
         {error && (
           <p role="alert" className="form__error">
             {error}

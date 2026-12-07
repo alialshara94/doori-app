@@ -47,3 +47,12 @@ export const CurrentVenueId = createParamDecorator((_data: unknown, ctx: Executi
   if (!user.venueId) throw new ForbiddenException('This account has no venue');
   return user.venueId;
 });
+
+/** Who is acting on orders: venue, user, and the branch a cashier is limited to. */
+export const CurrentActor = createParamDecorator((_data: unknown, ctx: ExecutionContext) => {
+  const user = ctx.switchToHttp().getRequest<AuthedRequest>().user!;
+  if (!user.venueId) throw new ForbiddenException('This account has no venue');
+  // A cashier without a branch must not fall through to "all branches".
+  if (user.role === 'cashier' && !user.branchId) throw new ForbiddenException('This account has no branch');
+  return { userId: user.id, venueId: user.venueId, branchId: user.role === 'cashier' ? user.branchId! : null };
+});

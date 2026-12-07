@@ -23,6 +23,15 @@ model Order {
   /// The venue (cafe/restaurant) this order belongs to. Every staff query is scoped by it.
   venueId           String             @map("venue_id") @db.Uuid
   venue             Venue              @relation(fields: [venueId], references: [id])
+  branchId          String             @map("branch_id") @db.Uuid
+  branch            Branch             @relation(fields: [branchId], references: [id])
+  /// Who did what, so a manager can spot tampering. Null for orders older than staff accounts.
+  createdById       String?            @map("created_by_id") @db.Uuid
+  createdBy         User?              @relation("createdBy", fields: [createdById], references: [id], onDelete: SetNull)
+  readyById         String?            @map("ready_by_id") @db.Uuid
+  readyBy           User?              @relation("readyBy", fields: [readyById], references: [id], onDelete: SetNull)
+  collectedById     String?            @map("collected_by_id") @db.Uuid
+  collectedBy       User?              @relation("collectedBy", fields: [collectedById], references: [id], onDelete: SetNull)
   displayNumber     String             @map("display_number") @db.VarChar(16)
   /// Random, unguessable token used in the customer link /o/:token
   token             String             @unique @db.VarChar(32)
@@ -34,6 +43,7 @@ model Order {
   events            Event[]
 
   @@index([venueId, status, createdAt])
+  @@index([branchId, createdAt])
   @@map("orders")
 }
 
@@ -90,7 +100,10 @@ model Event {
 
 enum UserRole {
   admin
+  /// venue manager
   owner
+  /// orders only, one branch, signs in with username + PIN
+  cashier
 
   @@map("user_role")
 }
@@ -119,23 +132,102 @@ model Venue {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   orders       Order[]
   users        User[]
+  branches     Branch[]
 
   @@map("venues")
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique @db.VarChar(254)
-  /// scrypt hash: "salt:hash" (hex)
-  passwordHash String   @map("password_hash") @db.VarChar(200)
-  role         UserRole
+  id              String         @id @default(uuid()) @db.Uuid
+  /// null for cashiers
+  email           String?        @unique @db.VarChar(254)
+  /// cashiers only
+  username        String?        @unique @db.VarChar(32)
+  name            String?        @db.VarChar(60)
+  /// scrypt hash: "salt:hash" (hex) of the password, or of the cashier's PIN
+  passwordHash    String         @map("password_hash") @db.VarChar(200)
+  role            UserRole
+  active          Boolean        @default(true)
   /// null for the system admin
-  venueId      String?  @map("venue_id") @db.Uuid
-  venue        Venue?   @relation(fields: [venueId], references: [id])
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  venueId         String?        @map("venue_id") @db.Uuid
+  venue           Venue?         @relation(fields: [venueId], references: [id])
+  /// cashiers only
+  branchId        String?        @map("branch_id") @db.Uuid
+  branch          Branch?        @relation(fields: [branchId], references: [id])
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  refreshTokens   RefreshToken[]
+  createdOrders   Order[]        @relation("createdBy")
+  readyOrders     Order[]        @relation("readyBy")
+  collectedOrders Order[]        @relation("collectedBy")
 
   @@index([venueId])
   @@map("users")
+}
+
+/// A location of a venue. Orders, cashiers and the subscription belong to a branch.
+model Branch {
+  id        String    @id @default(uuid()) @db.Uuid
+  venueId   String    @map("venue_id") @db.Uuid
+  venue     Venue     @relation(fields: [venueId], references: [id])
+  name      String    @db.VarChar(60)
+  /// The first branch is covered by the venue subscription; the others cost the extra-branch price.
+  isMain    Boolean   @default(false) @map("is_main")
+  /// End of the free trial or of what has been paid.
+  paidUntil DateTime  @map("paid_until") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  orders    Order[]
+  users     User[]
+  payments  Payment[]
+
+  @@unique([venueId, name])
+  @@map("branches")
+}
+
+/// A payment received outside the system (cash / transfer), recorded by the admin.
+model Payment {
+  id          String   @id @default(uuid()) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  /// Iraqi dinars
+  amount      Int
+  months      Int
+  note        String?  @db.VarChar(200)
+  periodStart DateTime @map("period_start") @db.Timestamptz(3)
+  periodEnd   DateTime @map("period_end") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([branchId, createdAt])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+/// Single row (id = 1), editable by the admin.
+model Pricing {
+  id                 Int @id @default(1)
+  baseMonthly        Int @default(24750) @map("base_monthly")
+  extraBranchMonthly Int @default(14750) @map("extra_branch_monthly")
+  /// A year costs this many months.
+  yearlyMonths       Int @default(10) @map("yearly_months")
+
+  @@map("pricing")
+}
+
+/// Long-lived login. Only the hash is stored; each use rotates it.
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(64)
+  /// All rotations of one login share a family, revoked together.
+  familyId   String    @map("family_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  replacedAt DateTime? @map("replaced_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
 }
 
 /// "I want to use Doori" form from a venue. The admin approves or rejects it.

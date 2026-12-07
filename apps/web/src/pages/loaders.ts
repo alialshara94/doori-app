@@ -5,3 +5,5 @@ export const loadSettings = () => import('./SettingsPage');
 export const loadLogin = () => import('./LoginPage');
 export const loadRequestAccess = () => import('./RequestAccessPage');
 export const loadAdmin = () => import('./AdminPage');
+export const loadTeam = () => import('./TeamPage');
+export const loadSubscriptions = () => import('./SubscriptionsPage');

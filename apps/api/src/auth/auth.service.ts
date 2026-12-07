@@ -5,9 +5,14 @@ import type { SessionUser } from './session.js';
 
 export interface MeResponse {
   id: string;
-  email: string;
-  role: 'admin' | 'owner';
+  /** null for cashiers */
+  email: string | null;
+  /** what to show: the cashier's name, otherwise the email */
+  name: string;
+  role: 'admin' | 'owner' | 'cashier';
   venue: { id: string; slug: string; name: string } | null;
+  /** the cashier's branch */
+  branch: { id: string; name: string } | null;
 }
 
 const MAX_ATTEMPTS = 8;
@@ -45,6 +50,7 @@ export class AuthService implements OnModuleInit {
         this.logger.error(`${email} already belongs to a venue owner: choose another ADMIN_EMAIL`);
       } else if (!verifyPassword(password, existing.passwordHash)) {
         await this.prisma.user.update({ where: { id: existing.id }, data: { passwordHash: hashPassword(password) } });
+        await this.prisma.refreshToken.updateMany({ where: { userId: existing.id }, data: { revokedAt: new Date() } });
         this.logger.log(`System admin password updated from ADMIN_PASSWORD: ${email}`);
       } else {
         this.logger.log(`System admin ready: ${email}`);
@@ -66,31 +72,40 @@ export class AuthService implements OnModuleInit {
     else entry.count += 1;
   }
 
-  async login(emailInput: unknown, passwordInput: unknown, ip: string): Promise<SessionUser> {
-    const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : '';
+  async login(identifierInput: unknown, passwordInput: unknown, ip: string): Promise<SessionUser> {
+    const identifier = typeof identifierInput === 'string' ? identifierInput.trim().toLowerCase() : '';
     const password = typeof passwordInput === 'string' ? passwordInput : '';
-    const key = `${ip}|${email}`;
+    const isEmail = identifier.includes('@');
+    // A PIN is short, so cashier attempts are counted per account no matter where they come from.
+    const key = isEmail ? `${ip}|${identifier}` : `cashier|${identifier}`;
     if (this.throttled(key)) throw new UnauthorizedException('Too many attempts, try again later');
 
-    const user = email ? await this.prisma.user.findUnique({ where: { email }, include: { venue: true } }) : null;
-    // Same work and same error whether the email exists or not.
+    const user = identifier
+      ? await this.prisma.user.findUnique({
+          where: isEmail ? { email: identifier } : { username: identifier },
+          include: { venue: true },
+        })
+      : null;
+    // Same work and same error whether the account exists or not.
     const ok = verifyPassword(password, user?.passwordHash ?? 'aa:bb');
-    if (!user || !ok || (user.venue && !user.venue.active)) {
+    if (!user || !ok || !user.active || (user.venue && !user.venue.active)) {
       this.fail(key);
       throw new UnauthorizedException('Wrong email or password');
     }
     this.attempts.delete(key);
-    return { id: user.id, role: user.role, venueId: user.venueId };
+    return { id: user.id, role: user.role, venueId: user.venueId, branchId: user.branchId };
   }
 
   async me(session: SessionUser): Promise<MeResponse> {
-    const user = await this.prisma.user.findUnique({ where: { id: session.id }, include: { venue: true } });
-    if (!user) throw new UnauthorizedException('Not logged in');
+    const user = await this.prisma.user.findUnique({ where: { id: session.id }, include: { venue: true, branch: true } });
+    if (!user || !user.active) throw new UnauthorizedException('Not logged in');
     return {
       id: user.id,
       email: user.email,
+      name: user.name ?? user.email ?? user.username ?? '',
       role: user.role,
       venue: user.venue ? { id: user.venue.id, slug: user.venue.slug, name: user.venue.name } : null,
+      branch: user.branch ? { id: user.branch.id, name: user.branch.name } : null,
     };
   }
 }

@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type AccessRequest } from '../generated/prisma/client.js';
 import { generateTempPassword, hashPassword } from '../auth/password.js';
+import { RefreshService } from '../auth/refresh.service.js';
+import { MAIN_BRANCH_NAME, trialEnd } from '../billing/subscription.js';
 import { SLUG_PATTERN, slugify } from '../auth/slug.js';
 import { MailService } from '../mail/mail.service.js';
 import { accessRequestMail, approvedMail } from '../mail/templates.js';
@@ -39,6 +41,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly refreshTokens: RefreshService,
   ) {}
 
   /** Public "request access" form. Light rate limit: 5 per hour per IP. */
@@ -97,7 +100,12 @@ export class AdminService {
     const tempPassword = generateTempPassword();
     try {
       const venue = await this.prisma.venue.create({
-        data: { name, slug, users: { create: { email, passwordHash: hashPassword(tempPassword), role: 'owner' } } },
+        data: {
+          name,
+          slug,
+          users: { create: { email, passwordHash: hashPassword(tempPassword), role: 'owner' } },
+          branches: { create: { name: MAIN_BRANCH_NAME, isMain: true, paidUntil: trialEnd() } },
+        },
       });
       const emailed = await this.mail.send(approvedMail(email, venue.name, tempPassword, `${webUrl()}/login`));
       return { venue: { id: venue.id, slug: venue.slug, name: venue.name }, email, tempPassword, emailed };
@@ -127,7 +135,7 @@ export class AdminService {
   async listVenues() {
     const venues = await this.prisma.venue.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { users: { select: { email: true } }, _count: { select: { orders: true } } },
+      include: { users: { where: { role: 'owner' }, select: { email: true } }, _count: { select: { orders: true } } },
     });
     return venues.map((v) => ({
       id: v.id,
@@ -164,6 +172,7 @@ export class AdminService {
     if (!owner) throw new NotFoundException('Venue owner not found');
     const tempPassword = generateTempPassword();
     await this.prisma.user.update({ where: { id: owner.id }, data: { passwordHash: hashPassword(tempPassword) } });
-    return { email: owner.email, tempPassword };
+    await this.refreshTokens.revokeUser(owner.id);
+    return { email: owner.email!, tempPassword };
   }
 }

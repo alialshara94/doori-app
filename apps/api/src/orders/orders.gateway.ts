@@ -13,6 +13,8 @@ import type { PublicOrder } from './orders.service.js';
 export const orderRoom = (token: string): string => `order:${token}`;
 /** One staff room per venue: a venue only ever hears its own orders. */
 export const staffRoom = (venueId: string): string => `staff:${venueId}`;
+/** A cashier only hears their own branch. */
+export const branchRoom = (branchId: string): string => `branch:${branchId}`;
 
 /**
  * Real-time channel. A customer page joins the room of its own order token;
@@ -35,13 +37,14 @@ export class OrdersGateway {
   joinStaff(@ConnectedSocket() client: Socket): { ok: boolean } {
     // The staff room is chosen from the login cookie, never from client input.
     const user = sessionFromCookieHeader(client.handshake.headers.cookie);
-    if (user?.role !== 'owner' || !user.venueId) return { ok: false };
-    void client.join(staffRoom(user.venueId));
+    if (user?.role === 'owner' && user.venueId) void client.join(staffRoom(user.venueId));
+    else if (user?.role === 'cashier' && user.branchId) void client.join(branchRoom(user.branchId));
+    else return { ok: false };
     return { ok: true };
   }
 
   emitStatus(order: PublicOrder, venueId: string): void {
     if (!this.server) return;
-    this.server.to(orderRoom(order.token)).to(staffRoom(venueId)).emit('order:status', order);
+    this.server.to(orderRoom(order.token)).to(staffRoom(venueId)).to(branchRoom(order.branchId)).emit('order:status', order);
   }
 }

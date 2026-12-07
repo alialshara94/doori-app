@@ -1,0 +1,106 @@
+/* Team, branches and subscriptions. Coral is not used here: it is only for "ready". */
+.rows {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row header,
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.row header strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row p {
+  margin: 0;
+}
+
+.row--off {
+  opacity: 0.75;
+}
+
+.row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.row__actions .btn {
+  flex: 1;
+}
+
+.state {
+  flex: none;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+}
+
+.state--active {
+  background: var(--doori-aqua-100);
+  color: var(--doori-aqua-800);
+}
+
+.state--trial {
+  border-color: var(--doori-aqua-300);
+  color: var(--doori-aqua-800);
+}
+
+.state--expiring {
+  border-color: var(--doori-navy-300);
+  color: var(--doori-navy-500);
+}
+
+.state--grace {
+  background: var(--doori-navy-100);
+  color: var(--doori-navy-500);
+}
+
+.state--expired {
+  background: var(--doori-navy-500);
+  color: #fff;
+}
+
+.branch-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--doori-navy-500);
+}
+
+.branch-picker select,
+.form select {
+  flex: 1;
+  font: inherit;
+  font-weight: 400;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--doori-neutral-300);
+  border-radius: var(--doori-radius);
+  background: #fff;
+  color: var(--doori-navy-500);
+}
+
+.admin .tile b {
+  font-size: clamp(1.1rem, 4vw, 1.8rem);
+}

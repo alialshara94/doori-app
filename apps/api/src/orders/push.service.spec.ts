@@ -11,6 +11,7 @@ vi.mock('web-push', () => ({
 const sub = { endpoint: 'https://push.example.com/abc', keys: { p256dh: 'p', auth: 'a' } };
 const order = {
   id: 'o1',
+  branchId: 'b1',
   displayNumber: '47',
   token: 'abcDEF234567',
   status: 'ready' as const,

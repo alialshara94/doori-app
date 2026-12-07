@@ -3,6 +3,7 @@ import { api, type AccessRequest, type AdminVenue } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
 import { navigate } from '../nav';
+import { AdminNav } from './AdminNav';
 import { useMe } from './auth';
 import { CupIcon } from './CupIcon';
 import { Icon } from './Icon';
@@ -94,6 +95,7 @@ export default function AdminPage() {
           <Icon name="logout" />
         </button>
       </header>
+      <AdminNav current="venues" />
       <div className="page-title">
         <h1>إدارة دوري</h1>
         <p className="muted">وافق على الطلبات وأدِر الجهات.</p>

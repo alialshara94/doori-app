@@ -1,10 +1,12 @@
-import { VenueNav } from './auth';
+import { useMe, VenueNav } from './auth';
+import { BranchPicker, useBranches } from './branches';
 import { Icon } from './Icon';
 import { Loader } from './Loader';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
 import '../styles/cards.css';
 import '../styles/stats.css';
+import '../styles/billing.css';
 import '../styles/forms.css';
 import { DEVICE_LABEL, pct, REACH_VERDICT, SCAN_VERDICT, seconds, VERDICT_TEXT, type Verdict } from './statsFormat';
 
@@ -40,18 +42,22 @@ function Channel({ title, stat }: { title: string; stat: ChannelStat }) {
 }
 
 export default function StatsPage() {
+  const me = useMe();
+  const { branches } = useBranches(me);
+  /** '' = all branches */
+  const [branchId, setBranchId] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState(false);
 
   const load = useCallback(() => {
     api
-      .stats()
+      .stats(branchId || undefined)
       .then((s) => {
         setStats(s);
         setError(false);
       })
       .catch(() => setError(true));
-  }, []);
+  }, [branchId]);
 
   useEffect(() => {
     load();
@@ -91,6 +97,8 @@ export default function StatsPage() {
           </a>
         </div>
       </div>
+
+      <BranchPicker branches={branches} value={branchId} onChange={setBranchId} all />
 
       {error && !stats && <p role="alert" className="stats__note">تعذّر الاتصال بالخادم. تأكد أنه شغّال وحدّث الصفحة.</p>}
       {!stats && !error && <Loader />}

@@ -3,7 +3,7 @@ import { internalPath, navigate, NAVIGATE } from './nav';
 import { CustomerPage } from './pages/CustomerPage';
 import { HomeRedirect, RequireAuth } from './pages/auth';
 import { Loader } from './pages/Loader';
-import { loadAdmin, loadLogin, loadRequestAccess, loadSettings, loadStaff, loadStats } from './pages/loaders';
+import { loadAdmin, loadLogin, loadRequestAccess, loadSettings, loadStaff, loadStats, loadSubscriptions, loadTeam } from './pages/loaders';
 import { matchRoute } from './router';
 
 const StaffPage = lazy(loadStaff);
@@ -12,6 +12,9 @@ const SettingsPage = lazy(loadSettings);
 const LoginPage = lazy(loadLogin);
 const RequestAccessPage = lazy(loadRequestAccess);
 const AdminPage = lazy(loadAdmin);
+const TeamPage = lazy(loadTeam);
+const SubscriptionsPage = lazy(loadSubscriptions);
+const VENUE_PAGES = { staff: StaffPage, stats: StatsPage, team: TeamPage, settings: SettingsPage };
 
 const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loader page />}>{children}</Suspense>;
 
@@ -45,9 +48,9 @@ export function App({ pathname: initial = window.location.pathname }: { pathname
     case 'customer':
       return <CustomerPage token={route.token} />;
     case 'venue': {
-      const Page = route.page === 'staff' ? StaffPage : route.page === 'stats' ? StatsPage : SettingsPage;
+      const Page = VENUE_PAGES[route.page];
       return (
-        <RequireAuth key={route.slug} role="owner" slug={route.slug}>
+        <RequireAuth key={route.slug} allow={route.page === 'staff' ? 'staff' : 'owner'} slug={route.slug}>
           <Lazy>
             <Page />
           </Lazy>
@@ -68,9 +71,17 @@ export function App({ pathname: initial = window.location.pathname }: { pathname
       );
     case 'admin':
       return (
-        <RequireAuth key="admin" role="admin">
+        <RequireAuth key="admin" allow="admin">
           <Lazy>
             <AdminPage />
+          </Lazy>
+        </RequireAuth>
+      );
+    case 'admin-subscriptions':
+      return (
+        <RequireAuth key="admin" allow="admin">
+          <Lazy>
+            <SubscriptionsPage />
           </Lazy>
         </RequireAuth>
       );

@@ -35,11 +35,11 @@ describe('session cookie', () => {
     expect(readSession(undefined)).toBeNull();
   });
 
-  it('expires after a week', () => {
+  it('expires after 15 minutes (the refresh token keeps the login alive)', () => {
     const now = Date.now();
     const value = createSession(user, now);
-    expect(readSession(value, now + 6 * 24 * 3600_000)).toEqual(user);
-    expect(readSession(value, now + 8 * 24 * 3600_000)).toBeNull();
+    expect(readSession(value, now + 14 * 60_000)).toEqual(user);
+    expect(readSession(value, now + 16 * 60_000)).toBeNull();
   });
 
   it('parses the cookie header and builds an HttpOnly cookie', () => {

@@ -2,6 +2,7 @@ export type OrderStatus = 'created' | 'ready' | 'collected';
 
 export interface Order {
   id: string;
+  branchId?: string;
   displayNumber: string;
   token: string;
   status: OrderStatus;
@@ -26,9 +27,55 @@ export type CustomerOrder = Order & { venue: Venue };
 
 export interface Me {
   id: string;
-  email: string;
-  role: 'admin' | 'owner';
+  email: string | null;
+  /** the cashier's name, otherwise the email */
+  name: string;
+  role: 'admin' | 'owner' | 'cashier';
   venue: { id: string; slug: string; name: string } | null;
+  /** cashiers only */
+  branch: { id: string; name: string } | null;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  /** subscription expired: no new orders */
+  blocked: boolean;
+}
+
+export interface Cashier {
+  id: string;
+  name: string;
+  username: string;
+  active: boolean;
+  branchId: string;
+  created: number;
+  collected: number;
+}
+
+export type SubscriptionStatus = 'trial' | 'active' | 'expiring' | 'grace' | 'expired';
+
+export interface Prices {
+  baseMonthly: number;
+  extraBranchMonthly: number;
+  yearlyMonths: number;
+}
+
+export interface BranchSubscription {
+  id: string;
+  name: string;
+  isMain: boolean;
+  paidUntil: string;
+  status: SubscriptionStatus;
+  monthly: number;
+}
+
+export interface SubscriptionOverview {
+  prices: Prices;
+  branches: (BranchSubscription & { venueId: string; venueName: string; venueActive: boolean })[];
+  payments: { id: string; venueName: string; branchName: string; amount: number; months: number; note: string | null; createdAt: string; periodEnd: string }[];
+  receivedThisMonth: number;
+  monthlyRecurring: number;
 }
 
 export interface AccessRequest {
@@ -84,18 +131,40 @@ export class ApiError extends Error {
   }
 }
 
+let refreshing: Promise<boolean> | null = null;
+
+/**
+ * Trade the long-lived refresh cookie for a new access cookie. One request at a time.
+ * false = really signed out; a server or network problem throws instead.
+ */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
+    .then((res) => {
+      if (res.ok) return true;
+      if (res.status === 401) return false;
+      throw new ApiError(res.status, 'Could not refresh the session');
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
-  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/me' && !path.startsWith('/orders/by-token')) {
-    // Session expired while using a staff page: go and log in again.
-    window.location.assign('/login');
+  const send = () =>
+    fetch(`/api${path}`, {
+      credentials: 'include',
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    });
+  let res = await send();
+  // The access token lives 15 minutes: renew it quietly and repeat the request.
+  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/logout' && !path.startsWith('/orders/by-token')) {
+    if (await refreshSession()) res = await send();
+    else if (path !== '/auth/me') window.location.assign('/login');
   }
   if (!res.ok) throw new ApiError(res.status, await res.text());
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -107,7 +176,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(subscription),
     }),
-  stats: () => request<Stats>('/stats'),
+  stats: (branchId?: string) => request<Stats>(branchId ? `/stats?branchId=${branchId}` : '/stats'),
+  branches: () => request<Branch[]>('/branches'),
+  renameBranch: (id: string, name: string) => request<void>(`/branches/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
+  subscription: () => request<{ prices: Prices; branches: BranchSubscription[] }>('/subscription'),
+  cashiers: () => request<Cashier[]>('/cashiers'),
+  addCashier: (data: { name: string; username: string; pin: string; branchId?: string }) =>
+    request<{ id: string }>('/cashiers', { method: 'POST', body: JSON.stringify(data) }),
+  updateCashier: (id: string, data: { pin?: string; active?: boolean; branchId?: string }) =>
+    request<void>(`/cashiers/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   /** Fire-and-forget: reporting an event must never disturb the customer. */
   trackEvent: (token: string, event: { type: ClientEventType; channel?: 'push' | 'page'; ok?: boolean }): Promise<void> =>
     fetch(`/api/orders/by-token/${encodeURIComponent(token)}/events`, {
@@ -128,6 +205,15 @@ export const api = {
   requestAccess: (data: { venueName: string; email: string; phone: string; note: string }) =>
     request<void>('/access-requests', { method: 'POST', body: JSON.stringify(data) }),
   admin: {
+    subscriptions: () => request<SubscriptionOverview>('/admin/subscriptions'),
+    setPrices: (prices: Prices) => request<Prices>('/admin/pricing', { method: 'PUT', body: JSON.stringify(prices) }),
+    addBranch: (venueId: string, name: string) =>
+      request<{ id: string }>(`/admin/venues/${venueId}/branches`, { method: 'POST', body: JSON.stringify({ name }) }),
+    recordPayment: (branchId: string, data: { months: number; amount?: number; note?: string }) =>
+      request<{ amount: number; paidUntil: string }>(`/admin/branches/${branchId}/payments`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
     requests: () => request<AccessRequest[]>('/admin/requests'),
     approve: (id: string, slug?: string) =>
       request<Created>(`/admin/requests/${id}/approve`, { method: 'POST', body: JSON.stringify(slug ? { slug } : {}) }),
@@ -147,8 +233,8 @@ export const api = {
   },
   config: () => request<{ publicWebUrl: string }>('/config'),
   listOpen: () => request<Order[]>('/orders/open'),
-  createOrder: (displayNumber: string) =>
-    request<Order>('/orders', { method: 'POST', body: JSON.stringify({ displayNumber }) }),
+  createOrder: (displayNumber: string, branchId?: string) =>
+    request<Order>('/orders', { method: 'POST', body: JSON.stringify({ displayNumber, branchId }) }),
   markReady: (id: string) => request<Order>(`/orders/${id}/ready`, { method: 'POST' }),
   markCollected: (id: string) => request<Order>(`/orders/${id}/collected`, { method: 'POST' }),
 };

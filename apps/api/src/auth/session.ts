@@ -2,15 +2,22 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 
 export const SESSION_COOKIE = 'doori_session';
-export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
+/** Access token: short, so a disabled account loses access quickly. */
+export const SESSION_TTL_SECONDS = 15 * 60;
+export const REFRESH_COOKIE = 'doori_refresh';
+/** Refresh token: renewed on every use, so an active device stays signed in. */
+export const REFRESH_TTL_SECONDS = 60 * 24 * 3600;
 
-export type Role = 'admin' | 'owner';
+export type Role = 'admin' | 'owner' | 'cashier';
+const ROLES: readonly string[] = ['admin', 'owner', 'cashier'];
 
 export interface SessionUser {
   id: string;
   role: Role;
   /** null for the system admin */
   venueId: string | null;
+  /** set for cashiers only */
+  branchId?: string | null;
 }
 
 let warned = false;
@@ -47,8 +54,8 @@ export function readSession(value: string | undefined, now = Date.now()): Sessio
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SessionUser & { exp: number };
     if (typeof data.exp !== 'number' || data.exp * 1000 < now) return null;
-    if (data.role !== 'admin' && data.role !== 'owner') return null;
-    return { id: data.id, role: data.role, venueId: data.venueId ?? null };
+    if (!ROLES.includes(data.role)) return null;
+    return { id: data.id, role: data.role, venueId: data.venueId ?? null, ...(data.branchId ? { branchId: data.branchId } : {}) };
   } catch {
     return null;
   }
@@ -68,12 +75,12 @@ export function sessionFromCookieHeader(header: string | undefined): SessionUser
 }
 
 /** Set-Cookie value. Cross-site deployments (web and api on different domains) need COOKIE_SAMESITE=none. */
-export function cookieHeader(value: string, maxAge = SESSION_TTL_SECONDS): string {
+export function cookieHeader(value: string, maxAge = SESSION_TTL_SECONDS, name = SESSION_COOKIE, path = '/'): string {
   const sameSite = (process.env.COOKIE_SAMESITE ?? 'lax').toLowerCase();
   const secure = process.env.NODE_ENV === 'production' || sameSite === 'none';
   return [
-    `${SESSION_COOKIE}=${encodeURIComponent(value)}`,
-    'Path=/',
+    `${name}=${encodeURIComponent(value)}`,
+    `Path=${path}`,
     'HttpOnly',
     `SameSite=${sameSite[0]!.toUpperCase()}${sameSite.slice(1)}`,
     `Max-Age=${maxAge}`,
@@ -82,3 +89,7 @@ export function cookieHeader(value: string, maxAge = SESSION_TTL_SECONDS): strin
     .filter(Boolean)
     .join('; ');
 }
+
+/** The refresh cookie is only ever sent to the auth endpoints. */
+export const refreshCookieHeader = (value: string, maxAge = REFRESH_TTL_SECONDS): string =>
+  cookieHeader(value, maxAge, REFRESH_COOKIE, '/api/auth');

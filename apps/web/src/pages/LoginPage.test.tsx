@@ -7,7 +7,7 @@ afterEach(cleanup);
 describe('LoginPage', () => {
   it('has labelled email and password fields', () => {
     render(<LoginPage />);
-    expect(screen.getByLabelText('الإيميل')).toBeTruthy();
+    expect(screen.getByLabelText('الإيميل أو اسم المستخدم')).toBeTruthy();
     expect((screen.getByLabelText('كلمة السر', { selector: 'input' }) as HTMLInputElement).type).toBe('password');
   });
 

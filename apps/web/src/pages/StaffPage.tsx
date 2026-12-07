@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { io } from 'socket.io-client';
-import { api, customerUrl, type Order } from '../api';
+import { api, ApiError, customerUrl, refreshSession, type Order } from '../api';
 import '../styles/cards.css';
 import '../styles/staff.css';
+import '../styles/billing.css';
 import '../styles/forms.css';
-import { VenueNav } from './auth';
+import { useMe, VenueNav } from './auth';
+import { BranchPicker, useBranches } from './branches';
 import { CupIcon } from './CupIcon';
 import { Loader } from './Loader';
 import { OrderCard } from './OrderCard';
@@ -12,6 +14,8 @@ import { applyOrderUpdate } from './staffOrders';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
 export default function StaffPage() {
+  const me = useMe();
+  const { branches, branch, pick } = useBranches(me);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [baseUrl, setBaseUrl] = useState(window.location.origin);
@@ -48,9 +52,15 @@ export default function StaffPage() {
 
     // Live updates: other staff devices, and our own button presses.
     const socket = io({ transports: ['websocket', 'polling'] });
+    let retried = false;
     socket.on('connect', () => {
       setLive(true);
-      socket.emit('staff:join');
+      // The room is chosen from the access cookie, which may have just expired.
+      socket.emit('staff:join', (reply?: { ok: boolean }) => {
+        if (reply?.ok || retried) return;
+        retried = true;
+        void refreshSession().then((ok) => ok && socket.disconnect().connect()).catch(() => undefined);
+      });
       load(); // catch up on anything missed while disconnected
     });
     socket.on('disconnect', () => setLive(false));
@@ -89,12 +99,12 @@ export default function StaffPage() {
     setBusy(true);
     setError(null);
     try {
-      const order = await api.createOrder(value);
+      const order = await api.createOrder(value, branch?.id);
       setLatest(order);
       setOrders((list) => applyOrderUpdate(list, order));
       setNumber('');
-    } catch {
-      setError('رقم الطلب غير صالح (حروف أو أرقام فقط، حتى 16)');
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 402 ? 'انتهى اشتراك هذا الفرع' : 'رقم الطلب غير صالح (حروف أو أرقام فقط، حتى 16)');
     } finally {
       setBusy(false);
     }
@@ -112,8 +122,10 @@ export default function StaffPage() {
     }
   }
 
-  const preparing = orders.filter((o) => o.status === 'created');
-  const ready = orders.filter((o) => o.status === 'ready');
+  // A manager hears every branch; show the chosen one.
+  const open = branch ? orders.filter((o) => !o.branchId || o.branchId === branch.id) : orders;
+  const preparing = open.filter((o) => o.status === 'created');
+  const ready = open.filter((o) => o.status === 'ready');
 
   return (
     <main className="staff" dir="rtl" lang="ar">
@@ -129,6 +141,14 @@ export default function StaffPage() {
         <p className="muted">أنشئ الطلب، واضغط "جاهز" لما يخلص.</p>
       </div>
 
+      <BranchPicker branches={branches} value={branch?.id} onChange={pick} />
+
+      {branch?.blocked && (
+        <p role="alert" className="staff__error">
+          انتهى اشتراك هذا الفرع. الطلبات المفتوحة تكمل، بس ما تكدر تنشئ طلب جديد.
+        </p>
+      )}
+
       <form className="card create" onSubmit={onCreate}>
         <label htmlFor="order-number">رقم الطلب</label>
         <div className="create__row">
@@ -141,7 +161,7 @@ export default function StaffPage() {
             value={number}
             onChange={(e) => setNumber(e.target.value)}
           />
-          <button type="submit" className="btn btn--primary btn--big" disabled={busy || !number.trim()}>
+          <button type="submit" className="btn btn--primary btn--big" disabled={busy || !number.trim() || branch?.blocked}>
             أنشئ
           </button>
         </div>
@@ -177,12 +197,12 @@ export default function StaffPage() {
 
       <section aria-label="الطلبات المفتوحة">
         <div className="orders__head">
-          <h2>الطلبات المفتوحة ({orders.length})</h2>
+          <h2>الطلبات المفتوحة ({open.length})</h2>
         </div>
 
-        {!loaded && orders.length === 0 ? (
+        {!loaded && open.length === 0 ? (
           !error && <Loader />
-        ) : orders.length === 0 ? (
+        ) : open.length === 0 ? (
           <div className="card empty">
             <span className="empty__icon">
               <CupIcon size="2.6rem" />

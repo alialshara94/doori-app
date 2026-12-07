@@ -9,11 +9,17 @@ import { isValidToken } from './token.js';
 
 const VENUE = '1d2f3a4b-0000-4000-8000-00000000aaaa';
 const ID = '7b1c4e1a-2f0d-4c2a-9d0e-1a2b3c4d5e6f';
+const BRANCH = '1d2f3a4b-0000-4000-8000-00000000bbbb';
+const actor = (venueId = VENUE, branchId: string | null = null) => ({ userId: 'user-1', venueId, branchId });
 
 function makeOrder(overrides: Partial<Order> = {}): Order {
   return {
     id: ID,
     venueId: VENUE,
+    branchId: BRANCH,
+    createdById: null,
+    readyById: null,
+    collectedById: null,
     displayNumber: '47',
     token: 'abcDEF234567',
     status: 'created',
@@ -33,12 +39,13 @@ function setup() {
     findMany: vi.fn(),
     updateMany: vi.fn(),
   };
-  const prisma = { order } as unknown as PrismaService;
+  const branch = { findFirst: vi.fn().mockResolvedValue({ id: BRANCH, paidUntil: new Date(Date.now() + 86_400_000) }) };
+  const prisma = { order, branch } as unknown as PrismaService;
   const gateway = { emitStatus: vi.fn() } as unknown as OrdersGateway & { emitStatus: ReturnType<typeof vi.fn> };
   const push = { sendReady: vi.fn().mockResolvedValue({ sent: 1, failed: 0 }) };
   const events = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new OrdersService(prisma, gateway, push as unknown as PushService, events as unknown as EventsService);
-  return { service, order, gateway, push, events };
+  return { service, order, branch, gateway, push, events };
 }
 
 describe('OrdersService.create', () => {
@@ -46,7 +53,7 @@ describe('OrdersService.create', () => {
     const { service, order } = setup();
     order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
 
-    const result = await service.create(VENUE, '  47 ');
+    const result = await service.create(actor(), '  47 ');
 
     const data = order.create.mock.calls[0][0].data;
     expect(data.displayNumber).toBe('47');
@@ -57,13 +64,13 @@ describe('OrdersService.create', () => {
   it('accepts Arabic digits and letters', async () => {
     const { service, order } = setup();
     order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
-    await expect(service.create(VENUE, '٤٧')).resolves.toMatchObject({ displayNumber: '٤٧' });
-    await expect(service.create(VENUE, 'A-12')).resolves.toMatchObject({ displayNumber: 'A-12' });
+    await expect(service.create(actor(), '٤٧')).resolves.toMatchObject({ displayNumber: '٤٧' });
+    await expect(service.create(actor(), 'A-12')).resolves.toMatchObject({ displayNumber: 'A-12' });
   });
 
   it.each([undefined, '', '   ', 'x'.repeat(17), '<script>', null])('rejects %p', async (input) => {
     const { service, order } = setup();
-    await expect(service.create(VENUE, input)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(actor(), input)).rejects.toBeInstanceOf(BadRequestException);
     expect(order.create).not.toHaveBeenCalled();
   });
 
@@ -74,7 +81,7 @@ describe('OrdersService.create', () => {
       .mockRejectedValueOnce(collision)
       .mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
 
-    await service.create(VENUE, '5');
+    await service.create(actor(), '5');
 
     expect(order.create).toHaveBeenCalledTimes(2);
     const [first, second] = order.create.mock.calls.map((c) => c[0].data.token);
@@ -87,7 +94,7 @@ describe('OrdersService tenant isolation', () => {
     const { service, order } = setup();
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(null); // the order belongs to another venue
-    await expect(service.markReady('other-venue', ID)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.markReady(actor('other-venue'), ID)).rejects.toBeInstanceOf(NotFoundException);
     expect(order.updateMany.mock.calls[0][0].where.venueId).toBe('other-venue');
     expect(order.findFirst.mock.calls[0][0].where).toEqual({ id: ID, venueId: 'other-venue' });
   });
@@ -95,14 +102,14 @@ describe('OrdersService tenant isolation', () => {
   it('lists only open orders of the venue', async () => {
     const { service, order } = setup();
     order.findMany.mockResolvedValue([]);
-    await service.listOpen('v-1');
+    await service.listOpen(actor('v-1'));
     expect(order.findMany.mock.calls[0][0].where.venueId).toBe('v-1');
   });
 
   it('creates orders inside the caller venue', async () => {
     const { service, order } = setup();
     order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
-    await service.create('v-2', '9');
+    await service.create(actor('v-2'), '9');
     expect(order.create.mock.calls[0][0].data.venueId).toBe('v-2');
   });
 });
@@ -113,7 +120,7 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
 
-    const result = await service.markReady(VENUE, ID);
+    const result = await service.markReady(actor(), ID);
 
     const args = order.updateMany.mock.calls[0][0];
     expect(args.where).toEqual({ id: ID, venueId: VENUE, status: { in: ['created'] } });
@@ -128,7 +135,7 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
 
-    await service.markCollected(VENUE, ID);
+    await service.markCollected(actor(), ID);
 
     const args = order.updateMany.mock.calls[0][0];
     expect(args.where.status).toEqual({ in: ['created', 'ready'] });
@@ -140,7 +147,7 @@ describe('OrdersService transitions', () => {
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected' }));
 
-    await expect(service.markReady(VENUE, ID)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.markReady(actor(), ID)).rejects.toBeInstanceOf(ConflictException);
     expect(gateway.emitStatus).not.toHaveBeenCalled();
   });
 
@@ -148,7 +155,7 @@ describe('OrdersService transitions', () => {
     const { service, order } = setup();
     order.updateMany.mockResolvedValue({ count: 0 });
     order.findUnique.mockResolvedValue(null);
-    await expect(service.markReady(VENUE, ID)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.markReady(actor(), ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 
@@ -157,7 +164,7 @@ describe('OrdersService push on ready', () => {
     const { service, order, push } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
-    const result = await service.markReady(VENUE, ID);
+    const result = await service.markReady(actor(), ID);
     expect(push.sendReady).toHaveBeenCalledWith(result);
   });
 
@@ -166,14 +173,14 @@ describe('OrdersService push on ready', () => {
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
     push.sendReady.mockRejectedValue(new Error('push service down'));
-    await expect(service.markReady(VENUE, ID)).resolves.toMatchObject({ status: 'ready' });
+    await expect(service.markReady(actor(), ID)).resolves.toMatchObject({ status: 'ready' });
   });
 
   it('does not push when an order is collected', async () => {
     const { service, order, push } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'collected', collectedAt: new Date() }));
-    await service.markCollected(VENUE, ID);
+    await service.markCollected(actor(), ID);
     expect(push.sendReady).not.toHaveBeenCalled();
   });
 });
@@ -185,7 +192,7 @@ describe('OrdersService events', () => {
     order.findUnique.mockResolvedValue(
       makeOrder({ status: 'collected', readyAt: new Date(1_000), collectedAt: new Date(61_000) }),
     );
-    await service.markCollected(VENUE, ID);
+    await service.markCollected(actor(), ID);
     expect(events.record).toHaveBeenCalledWith({ orderId: ID, type: 'collected', latencyMs: 60_000 });
   });
 
@@ -193,7 +200,7 @@ describe('OrdersService events', () => {
     const { service, order, events } = setup();
     order.updateMany.mockResolvedValue({ count: 1 });
     order.findUnique.mockResolvedValue(makeOrder({ status: 'ready', readyAt: new Date() }));
-    await service.markReady(VENUE, ID);
+    await service.markReady(actor(), ID);
     expect(events.record).not.toHaveBeenCalled();
   });
 });
@@ -202,7 +209,7 @@ describe('OrdersService reads', () => {
   it('lists only open orders, oldest first', async () => {
     const { service, order } = setup();
     order.findMany.mockResolvedValue([makeOrder()]);
-    await service.listOpen(VENUE);
+    await service.listOpen(actor());
     expect(order.findMany).toHaveBeenCalledWith({
       where: { venueId: VENUE, status: { in: ['created', 'ready'] } },
       orderBy: { createdAt: 'asc' },
@@ -213,5 +220,41 @@ describe('OrdersService reads', () => {
     const { service, order } = setup();
     order.findUnique.mockResolvedValue(null);
     await expect(service.findByToken('abcDEF234567')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('OrdersService cashiers and subscriptions', () => {
+  it('records who created, readied and collected', async () => {
+    const { service, order } = setup();
+    order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+    await service.create(actor(), '1');
+    expect(order.create.mock.calls[0][0].data).toMatchObject({ createdById: 'user-1', branchId: BRANCH });
+    order.updateMany.mockResolvedValue({ count: 1 });
+    order.findUnique.mockResolvedValue(makeOrder({ status: 'ready' }));
+    await service.markReady(actor(), ID);
+    await service.markCollected(actor(), ID);
+    expect(order.updateMany.mock.calls[0][0].data.readyById).toBe('user-1');
+    expect(order.updateMany.mock.calls[1][0].data.collectedById).toBe('user-1');
+  });
+
+  it('keeps a cashier inside their branch, whatever branch they ask for', async () => {
+    const { service, order, branch } = setup();
+    order.create.mockImplementation(({ data }) => Promise.resolve(makeOrder(data)));
+    await service.create(actor(VENUE, 'mine'), '1', 'someone-elses');
+    expect(branch.findFirst.mock.calls[0][0].where).toEqual({ id: 'mine', venueId: VENUE });
+    order.findMany.mockResolvedValue([]);
+    await service.listOpen(actor(VENUE, 'mine'), 'someone-elses');
+    expect(order.findMany.mock.calls[0][0].where.branchId).toBe('mine');
+    order.updateMany.mockResolvedValue({ count: 0 });
+    order.findUnique.mockResolvedValue(null);
+    await expect(service.markReady(actor(VENUE, 'mine'), ID)).rejects.toBeInstanceOf(NotFoundException);
+    expect(order.updateMany.mock.calls[0][0].where.branchId).toBe('mine');
+  });
+
+  it('blocks new orders only once the branch subscription has expired', async () => {
+    const { service, order, branch } = setup();
+    branch.findFirst.mockResolvedValue({ id: BRANCH, paidUntil: new Date(Date.now() - 30 * 86_400_000) });
+    await expect(service.create(actor(), '1')).rejects.toMatchObject({ status: 402 });
+    expect(order.create).not.toHaveBeenCalled();
   });
 });

@@ -102,3 +102,9 @@ body:has(.stats) {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* The cashier must be able to read their branch even on a narrow phone. */
+.appbar__title small.appbar__who {
+  white-space: normal;
+  line-height: 1.35;
+}

@@ -8,7 +8,8 @@ function setup(existing: { id: string; role: 'admin' | 'owner'; passwordHash: st
     create: vi.fn().mockResolvedValue({}),
     update: vi.fn().mockResolvedValue({}),
   };
-  return { service: new AuthService({ user } as unknown as PrismaService), user };
+  const refreshToken = { updateMany: vi.fn().mockResolvedValue({ count: 0 }) };
+  return { service: new AuthService({ user, refreshToken } as unknown as PrismaService), user };
 }
 
 describe('AuthService admin bootstrap', () => {

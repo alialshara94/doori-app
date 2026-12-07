@@ -21,7 +21,13 @@ const base: Stats = {
 function mockStats(stats: Stats | 'error') {
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue(stats === 'error' ? new Response('boom', { status: 500 }) : new Response(JSON.stringify(stats), { status: 200 })),
+    vi.fn((url: string) =>
+      Promise.resolve(
+        stats === 'error'
+          ? new Response('boom', { status: 500 })
+          : new Response(JSON.stringify(url.endsWith('/branches') ? [] : stats), { status: 200 }),
+      ),
+    ),
   );
 }
 

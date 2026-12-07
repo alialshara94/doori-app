@@ -5,7 +5,9 @@ import { MeContext } from './auth';
 export const TEST_ME: Me = {
   id: 'u1',
   email: 'owner@example.com',
+  name: 'owner@example.com',
   role: 'owner',
+  branch: null,
   venue: { id: 'v1', slug: 'cafe-noor', name: 'مقهى النور' },
 };
 
