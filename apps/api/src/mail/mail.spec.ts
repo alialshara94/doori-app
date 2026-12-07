@@ -1,4 +1,4 @@
-import { emailJsTransport, MailService, transportFromEnv, type MailTransport } from './mail.service.js';
+import { MailService, transportFromEnv, type MailTransport } from './mail.service.js';
 import { accessRequestMail, approvedMail, escapeHtml } from './templates.js';
 
 const fakeTransport = (fail = false) => {
@@ -51,33 +51,10 @@ describe('mail templates', () => {
   });
 });
 
-describe('EmailJS transport', () => {
-  const keys = { serviceId: 'svc', templateId: 'tpl', publicKey: 'pub', privateKey: 'priv' };
-  const mail = { from: 'Doori', to: 'a@b.co', subject: 'Hi', text: 'Body', html: '<p>Body</p>' };
-
-  it('posts the template params with the private key', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('OK', { status: 200 }));
-    await emailJsTransport(keys, fetchMock).sendMail(mail);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://api.emailjs.com/api/v1.0/email/send');
-    expect(JSON.parse(init.body)).toEqual({
-      service_id: 'svc',
-      template_id: 'tpl',
-      user_id: 'pub',
-      accessToken: 'priv',
-      template_params: { to_email: 'a@b.co', subject: 'Hi', message: 'Body' },
-    });
-  });
-
-  it('throws with the reason when EmailJS refuses (e.g. non-browser access is off)', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response('API calls are disabled for non-browser applications', { status: 403 }));
-    await expect(emailJsTransport(keys, fetchMock).sendMail(mail)).rejects.toThrow(/403.*non-browser/);
-  });
-
-  it('is chosen by env: EmailJS first, then SMTP, else off', () => {
-    const emailjs = { EMAILJS_SERVICE_ID: 's', EMAILJS_TEMPLATE_ID: 't', EMAILJS_PUBLIC_KEY: 'p', EMAILJS_PRIVATE_KEY: 'k' };
-    expect(transportFromEnv(emailjs)?.from).toBe('Doori');
+describe('SMTP settings', () => {
+  it('enables mail only when host, user and password are all set', () => {
     expect(transportFromEnv({ SMTP_HOST: 'h', SMTP_USER: 'u@x.co', SMTP_PASS: 'p' })?.from).toContain('u@x.co');
-    expect(transportFromEnv({ EMAILJS_SERVICE_ID: 's' })).toBeNull();
+    expect(transportFromEnv({ SMTP_HOST: 'h', SMTP_USER: 'u@x.co' })).toBeNull();
+    expect(transportFromEnv({})).toBeNull();
   });
 });
