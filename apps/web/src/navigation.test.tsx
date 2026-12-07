@@ -27,7 +27,7 @@ describe('in-app navigation', () => {
     render(<App />);
     expect(await screen.findByLabelText('رقم الطلب')).toBeTruthy();
 
-    const notCancelled = fireEvent.click(screen.getByRole('link', { name: 'إعدادات المحل' }));
+    const notCancelled = fireEvent.click(screen.getByRole('link', { name: 'الإعدادات' }));
 
     expect(notCancelled).toBe(false); // the browser did not follow the link
     expect(await screen.findByRole('button', { name: 'احفظ' })).toBeTruthy();

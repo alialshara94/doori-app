@@ -92,7 +92,7 @@ const TABS: { page: VenuePage; label: string; icon: IconName }[] = [
   { page: 'staff', label: 'الكاونتر', icon: 'counter' },
   { page: 'stats', label: 'الإحصاءات', icon: 'chart' },
   { page: 'team', label: 'الفريق', icon: 'team' },
-  { page: 'settings', label: 'إعدادات المحل', icon: 'settings' },
+  { page: 'settings', label: 'الإعدادات', icon: 'settings' },
 ];
 
 /** The top of every venue page: venue name, page extras (children), logout and the tabs. */
