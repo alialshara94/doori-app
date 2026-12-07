@@ -118,7 +118,7 @@ body:has(.stats) {
 }
 
 /* ---- chips (decision zones) ---- */
-.chip {
+.stats .chip {
   display: inline-block;
   padding: 3px 12px;
   border-radius: 999px;
@@ -126,23 +126,23 @@ body:has(.stats) {
   font-weight: 700;
 }
 
-.chip--go {
+.stats .chip--go {
   background: var(--doori-aqua-500);
   color: var(--doori-navy-500);
 }
 
-.chip--tweak {
+.stats .chip--tweak {
   background: var(--doori-navy-100);
   color: var(--doori-navy-500);
   border: 2px solid var(--doori-navy-300);
 }
 
-.chip--stop {
+.stats .chip--stop {
   background: var(--doori-navy-500);
   color: #fff;
 }
 
-.chip--none {
+.stats .chip--none {
   background: var(--doori-neutral-100);
   color: var(--doori-neutral-600);
 }

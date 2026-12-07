@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, type Me } from '../api';
+import { ME_CHANGED, navigate } from '../nav';
 import { venuePath, type VenuePage } from '../router';
 import { CupIcon } from './CupIcon';
+import { Loader } from './Loader';
+import { loadSettings, loadStaff, loadStats } from './loaders';
 
 export const MeContext = createContext<Me | null>(null);
 export const useMe = (): Me => {
@@ -10,7 +13,7 @@ export const useMe = (): Me => {
   return me;
 };
 
-const go = (path: string): void => window.location.replace(path);
+const go = (path: string): void => navigate(path, { replace: true });
 
 /** Where a logged-in user belongs after login. */
 export const homeFor = (me: Me, page: VenuePage = 'staff'): string =>
@@ -33,20 +36,24 @@ export function RequireAuth({
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .me()
-      .then((user) => {
+    const read = () =>
+      api.me().then((user) => {
         if (cancelled) return;
         if (user.role !== role || (slug && user.venue?.slug !== slug)) go(homeFor(user));
         else setMe(user);
-      })
-      .catch(() => go('/login'));
+      });
+    read().catch(() => {
+      if (!cancelled) go('/login');
+    });
+    const refresh = () => void read().catch(() => undefined);
+    window.addEventListener(ME_CHANGED, refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener(ME_CHANGED, refresh);
     };
   }, [role, slug]);
 
-  if (!me) return <p className="page muted">جارٍ التحميل…</p>;
+  if (!me) return <Loader page />;
   return <MeContext.Provider value={me}>{children}</MeContext.Provider>;
 }
 
@@ -58,7 +65,7 @@ export function HomeRedirect({ page }: { page: VenuePage }) {
       .then((me) => go(homeFor(me, page)))
       .catch(() => go('/login'));
   }, [page]);
-  return <p className="page muted">جارٍ التحميل…</p>;
+  return <Loader page />;
 }
 
 const TABS: { page: VenuePage; label: string }[] = [
@@ -70,6 +77,10 @@ const TABS: { page: VenuePage; label: string }[] = [
 /** Venue name, tabs between the three venue pages, and logout. Shown on every venue page. */
 export function VenueNav({ current }: { current: VenuePage }) {
   const me = useMe();
+  // Fetch the other tabs' code ahead of time, so switching is instant.
+  useEffect(() => {
+    for (const load of [loadStaff, loadStats, loadSettings]) void load().catch(() => undefined);
+  }, []);
   async function logout() {
     await api.logout().catch(() => undefined);
     go('/login');

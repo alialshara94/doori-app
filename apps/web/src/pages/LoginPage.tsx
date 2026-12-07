@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
+import { navigate } from '../nav';
 import { homeFor } from './auth';
 import { CupIcon } from './CupIcon';
 import { PasswordField } from './PasswordField';
@@ -18,7 +19,11 @@ export default function LoginPage() {
     setError(null);
     try {
       const me = await api.login(email, password);
-      window.location.replace(homeFor(me));
+      const home = homeFor(me);
+      if (home === '/login') {
+        setError('هذا الحساب غير مرتبط بمحل');
+        setBusy(false);
+      } else navigate(home, { replace: true });
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401 && /Too many/.test(err.message)

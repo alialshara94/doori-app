@@ -3,6 +3,7 @@ import { api, type Venue } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
 import '../styles/staff.css';
+import { ME_CHANGED } from '../nav';
 import { VenueNav } from './auth';
 
 type Form = Omit<Venue, 'slug'>;
@@ -46,6 +47,7 @@ export default function SettingsPage() {
     try {
       await api.updateVenue({ ...form });
       setState('saved');
+      window.dispatchEvent(new Event(ME_CHANGED));
     } catch {
       setMessage('تأكد أن الروابط تبدأ بـ https:// وأن الاسم غير فارغ');
       setState('error');

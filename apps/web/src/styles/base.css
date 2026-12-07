@@ -466,3 +466,66 @@ h2,
   font-size: 0.85rem;
   color: var(--doori-text-muted);
 }
+
+/* ---------- Loading + page transitions ---------- */
+.loader {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  /* invisible for the first moment: fast loads don't flash a spinner */
+  animation: page-in 0.2s ease-out 0.15s both;
+}
+
+.loader--page {
+  min-height: 100dvh;
+}
+
+.loader__ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 5px solid var(--doori-aqua-200);
+  border-top-color: var(--doori-aqua-500);
+  animation: spin 0.7s linear infinite;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Opacity only: a transform here would trap the fixed QR dialog inside the page. */
+.staff,
+.stats,
+.admin,
+.form-page {
+  animation: page-in 0.2s ease-out;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff,
+  .stats,
+  .admin,
+  .form-page {
+    animation: none;
+  }
+  .loader__ring {
+    animation-duration: 2s;
+  }
+}

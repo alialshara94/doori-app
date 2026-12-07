@@ -6,11 +6,13 @@ import '../styles/staff.css';
 import '../styles/forms.css';
 import { VenueNav } from './auth';
 import { CupIcon } from './CupIcon';
+import { Loader } from './Loader';
 import { applyOrderUpdate, waitText } from './staffOrders';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
 export default function StaffPage() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [baseUrl, setBaseUrl] = useState(window.location.origin);
   const [number, setNumber] = useState('');
   const [latest, setLatest] = useState<Order | null>(null);
@@ -29,7 +31,10 @@ export default function StaffPage() {
   const load = useCallback(() => {
     api
       .listOpen()
-      .then(setOrders)
+      .then((list) => {
+        setOrders(list);
+        setLoaded(true);
+      })
       .catch(() => setError('تعذّر الاتصال بالخادم'));
   }, []);
 
@@ -175,7 +180,9 @@ export default function StaffPage() {
           <h2>الطلبات المفتوحة ({orders.length})</h2>
         </div>
 
-        {orders.length === 0 ? (
+        {!loaded && orders.length === 0 ? (
+          !error && <Loader />
+        ) : orders.length === 0 ? (
           <div className="card empty">
             <span className="empty__icon">
               <CupIcon size="2.6rem" />

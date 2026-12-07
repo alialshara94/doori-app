@@ -1,5 +1,6 @@
 import { VenueNav } from './auth';
 import { CupIcon } from './CupIcon';
+import { Loader } from './Loader';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
 import '../styles/cards.css';
@@ -90,7 +91,7 @@ export default function StatsPage() {
       </h1>
 
       {error && !stats && <p role="alert" className="stats__note">تعذّر الاتصال بالخادم. تأكد أنه شغّال وحدّث الصفحة.</p>}
-      {!stats && !error && <p className="muted">جارٍ التحميل…</p>}
+      {!stats && !error && <Loader />}
 
       {stats && f && (
         <>

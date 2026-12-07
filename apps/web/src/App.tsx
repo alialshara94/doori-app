@@ -1,29 +1,53 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { internalPath, navigate, NAVIGATE } from './nav';
 import { CustomerPage } from './pages/CustomerPage';
 import { HomeRedirect, RequireAuth } from './pages/auth';
+import { Loader } from './pages/Loader';
+import { loadAdmin, loadLogin, loadRequestAccess, loadSettings, loadStaff, loadStats } from './pages/loaders';
 import { matchRoute } from './router';
 
-// Everything except the customer page is split out so the customer page stays light.
-const StaffPage = lazy(() => import('./pages/StaffPage'));
-const StatsPage = lazy(() => import('./pages/StatsPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const LoginPage = lazy(() => import('./pages/LoginPage'));
-const RequestAccessPage = lazy(() => import('./pages/RequestAccessPage'));
-const AdminPage = lazy(() => import('./pages/AdminPage'));
+const StaffPage = lazy(loadStaff);
+const StatsPage = lazy(loadStats);
+const SettingsPage = lazy(loadSettings);
+const LoginPage = lazy(loadLogin);
+const RequestAccessPage = lazy(loadRequestAccess);
+const AdminPage = lazy(loadAdmin);
 
-const Lazy = ({ children }: { children: ReactNode }) => (
-  <Suspense fallback={<p className="page muted">جارٍ التحميل…</p>}>{children}</Suspense>
-);
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<Loader page />}>{children}</Suspense>;
 
-export function App({ pathname = window.location.pathname }: { pathname?: string }) {
-  const route = matchRoute(pathname);
+/** The current path, kept in step with in-app navigation and the back button. */
+function usePathname(initial: string): string {
+  const [pathname, setPathname] = useState(initial);
+  useEffect(() => {
+    // A transition keeps the old page on screen until the next one is ready.
+    const update = () => startTransition(() => setPathname(window.location.pathname));
+    const onClick = (e: MouseEvent) => {
+      const path = internalPath(e);
+      if (!path) return;
+      e.preventDefault();
+      if (path !== window.location.pathname) navigate(path);
+    };
+    window.addEventListener('popstate', update);
+    window.addEventListener(NAVIGATE, update);
+    document.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('popstate', update);
+      window.removeEventListener(NAVIGATE, update);
+      document.removeEventListener('click', onClick);
+    };
+  }, []);
+  return pathname;
+}
+
+export function App({ pathname: initial = window.location.pathname }: { pathname?: string }) {
+  const route = matchRoute(usePathname(initial));
   switch (route.name) {
     case 'customer':
       return <CustomerPage token={route.token} />;
     case 'venue': {
       const Page = route.page === 'staff' ? StaffPage : route.page === 'stats' ? StatsPage : SettingsPage;
       return (
-        <RequireAuth role="owner" slug={route.slug}>
+        <RequireAuth key={route.slug} role="owner" slug={route.slug}>
           <Lazy>
             <Page />
           </Lazy>
@@ -44,7 +68,7 @@ export function App({ pathname = window.location.pathname }: { pathname?: string
       );
     case 'admin':
       return (
-        <RequireAuth role="admin">
+        <RequireAuth key="admin" role="admin">
           <Lazy>
             <AdminPage />
           </Lazy>

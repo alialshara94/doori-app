@@ -377,7 +377,7 @@ body:has(.staff) {
   margin-bottom: 14px;
 }
 
-.chip {
+.summary .chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -389,12 +389,12 @@ body:has(.staff) {
   color: var(--doori-navy-500);
 }
 
-.chip b {
+.summary .chip b {
   font-family: var(--doori-font-ar);
   font-size: 1.15rem;
 }
 
-.chip--ready {
+.summary .chip--ready {
   border-color: var(--doori-coral-300);
   background: var(--doori-coral-50);
 }

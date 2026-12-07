@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type AccessRequest, type AdminVenue } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
+import '../styles/staff.css';
+import { navigate } from '../nav';
 import { useMe } from './auth';
+import { Loader } from './Loader';
 
 type Secret = { title: string; email: string; password: string; emailed?: boolean };
 
@@ -13,6 +16,7 @@ export default function AdminPage() {
   const me = useMe();
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [venues, setVenues] = useState<AdminVenue[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [secret, setSecret] = useState<Secret | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', email: '', slug: '' });
@@ -22,6 +26,7 @@ export default function AdminPage() {
       .then(([r, v]) => {
         setRequests(r);
         setVenues(v);
+        setLoaded(true);
       })
       .catch(() => setError('تعذّر الاتصال بالخادم'));
   }, []);
@@ -69,7 +74,7 @@ export default function AdminPage() {
 
   async function logout() {
     await api.logout().catch(() => undefined);
-    window.location.replace('/login');
+    navigate('/login', { replace: true });
   }
 
   const pending = requests.filter((r) => r.status === 'pending');
@@ -126,7 +131,9 @@ export default function AdminPage() {
 
       <section aria-label="طلبات الانضمام">
         <h2>طلبات الانضمام ({pending.length})</h2>
-        {requests.length === 0 ? (
+        {!loaded && !error ? (
+          <Loader />
+        ) : requests.length === 0 ? (
           <div className="card">
             <p className="muted">ما في طلبات بعد.</p>
           </div>

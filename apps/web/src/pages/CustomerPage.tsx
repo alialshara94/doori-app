@@ -3,6 +3,7 @@ import { api, type CustomerOrder, type Order, type OrderStatus, type Venue } fro
 import { createRinger } from '../alerts/ringer';
 import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
 import { createWakeLock } from '../alerts/wakeLock';
+import { Loader } from './Loader';
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
   created: 'طلبك قيد التحضير',
@@ -208,7 +209,7 @@ export function CustomerPage({ token }: { token: string }) {
       ) : (
         <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
       )}
-      {state.kind === 'loading' && <p className="muted">جارٍ التحميل…</p>}
+      {state.kind === 'loading' && <Loader />}
       {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
 
       {order && (
