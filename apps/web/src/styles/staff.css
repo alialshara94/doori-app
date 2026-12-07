@@ -224,69 +224,173 @@ body:has(.staff) {
 .order {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  padding: 0;
+  border-radius: 22px;
   animation: pop-in 0.3s ease-out;
 }
 
 .order:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(16, 42, 67, 0.1);
+  box-shadow: 0 12px 28px rgba(16, 42, 67, 0.12);
 }
 
 .order__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 20px 20px 0 0;
+  background: var(--doori-aqua-50);
+}
+
+.order__id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.order__label {
+  font-size: 0.8rem;
+  color: var(--doori-text-muted);
 }
 
 .order__number {
   font-family: var(--doori-font-ar);
-  font-size: 2.8rem;
-  line-height: 1;
+  font-size: 3.2rem;
+  line-height: 1.15;
   font-weight: 700;
   color: var(--doori-navy-500);
+  overflow-wrap: anywhere;
+}
+
+.order__number--long {
+  font-size: 1.8rem;
+}
+
+.order__meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .order__status {
-  padding: 3px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.95rem;
-  background: var(--doori-aqua-100);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  background: #fff;
+  border: 1.5px solid var(--doori-aqua-300);
   color: var(--doori-aqua-800);
 }
 
-.order__time {
-  margin: -6px 0 0;
-  font-size: 0.95rem;
+.order__status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.order__actions {
+.order__time {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--doori-text-muted);
+}
+
+/* Tear line with a notch on each side, like the customer's ticket. */
+.order__actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 16px 14px 14px;
+  border-top: 2px dashed var(--doori-aqua-200);
+}
+
+.order__actions::before,
+.order__actions::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--doori-bg-soft);
+  border: 2px solid var(--doori-aqua-100);
+}
+
+.order__actions::before {
+  inset-inline-start: -11px;
+}
+
+.order__actions::after {
+  inset-inline-end: -11px;
 }
 
 .order__actions .btn {
-  width: 100%;
-  font-size: 1.25rem;
-  padding: 14px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
 }
 
-.order__more {
-  align-self: flex-start;
-  min-width: 48px;
+.order__actions .order__main {
+  flex: 1 1 100%;
+  min-height: 56px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.order__done {
+  flex: 1;
+  border-color: var(--doori-navy-100);
+}
+
+.order__qr {
+  flex: none;
+  width: 52px;
+  padding: 0;
+  border-color: var(--doori-navy-100);
+}
+
+/* Ready: the finishing button takes the row, next to the QR. */
+.order--ready .order__actions .order__main {
+  flex: 1;
+  border-color: var(--doori-navy-500);
 }
 
 /* Ready = the only place coral is used on this screen. */
 .order--ready {
   border-color: var(--doori-coral-500);
+}
+
+.order--ready .order__top {
   background: var(--doori-coral-50);
+}
+
+.order--ready .order__actions {
+  border-top-color: var(--doori-coral-200);
+}
+
+.order--ready .order__actions::before,
+.order--ready .order__actions::after {
+  border-color: var(--doori-coral-300);
 }
 
 .order--ready .order__status {
   background: var(--doori-coral-500);
+  border-color: var(--doori-coral-500);
   color: var(--doori-navy-500);
 }
 
@@ -344,22 +448,10 @@ body:has(.staff) {
   }
 }
 
-/* Staff polish: cards slide in one after another, order number sits in a badge. */
+/* Staff polish: cards slide in one after another. */
 .order:nth-child(2) { animation-delay: 0.05s; }
 .order:nth-child(3) { animation-delay: 0.1s; }
 .order:nth-child(4) { animation-delay: 0.15s; }
-
-.order__number {
-  padding: 0 14px;
-  border-radius: 14px;
-  background: var(--doori-aqua-50);
-  border: 2px solid var(--doori-aqua-200);
-}
-
-.order--ready .order__number {
-  background: #fff;
-  border-color: var(--doori-coral-300);
-}
 
 .btn--ready {
   box-shadow: 0 6px 16px rgba(255, 90, 60, 0.35);

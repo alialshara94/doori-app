@@ -7,7 +7,8 @@ import '../styles/forms.css';
 import { VenueNav } from './auth';
 import { CupIcon } from './CupIcon';
 import { Loader } from './Loader';
-import { applyOrderUpdate, waitText } from './staffOrders';
+import { OrderCard } from './OrderCard';
+import { applyOrderUpdate } from './staffOrders';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
 export default function StaffPage() {
@@ -208,29 +209,8 @@ export default function StaffPage() {
                   <h3>{title}</h3>
                   <ul className="orders">
                     {list.map((o) => (
-                  <li key={o.id} className={`card order${o.status === 'ready' ? ' order--ready' : ''}`}>
-                    <div className="order__top">
-                      <span className="order__number">{o.displayNumber}</span>
-                      <span className="order__status">{o.status === 'ready' ? 'جاهز' : 'قيد التحضير'}</span>
-                    </div>
-                    <p className="muted order__time">
-                      {o.status === 'ready' && o.readyAt ? `جاهز ${waitText(o.readyAt, now)}` : waitText(o.createdAt, now)}
-                    </p>
-                    <div className="order__actions">
-                      {o.status === 'created' && (
-                        <button type="button" className="btn btn--ready" onClick={() => void act(o, 'ready')}>
-                          جاهز
-                        </button>
-                      )}
-                      <button type="button" className="btn" onClick={() => void act(o, 'collected')}>
-                        تم التسليم
-                      </button>
-                    </div>
-                    <button type="button" className="btn btn--link order__more" onClick={() => setLatest(o)}>
-                      QR
-                    </button>
-                  </li>
-                ))}
+                      <OrderCard key={o.id} order={o} now={now} onAct={(action) => void act(o, action)} onShowQr={() => setLatest(o)} />
+                    ))}
                   </ul>
                 </div>
               ))}
