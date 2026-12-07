@@ -117,18 +117,17 @@ export default function StaffPage() {
 
   return (
     <main className="staff" dir="rtl" lang="ar">
-      <header className="staff__header">
-        <img src="/doori-horizontal-color.svg" alt="دوري" height={36} />
+      <VenueNav current="staff">
         <span className={`live${live ? ' live--on' : ''}`}>
           <span className="live__dot" aria-hidden="true" />
           {live ? 'متصل' : 'غير متصل'}
         </span>
-      </header>
-      <VenueNav current="staff" />
+      </VenueNav>
 
-      <h1>
-        الكاونتر <CupIcon />
-      </h1>
+      <div className="page-title">
+        <h1>الكاونتر</h1>
+        <p className="muted">أنشئ الطلب، واضغط "جاهز" لما يخلص.</p>
+      </div>
 
       <form className="card create" onSubmit={onCreate}>
         <label htmlFor="order-number">رقم الطلب</label>

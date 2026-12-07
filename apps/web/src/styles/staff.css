@@ -30,13 +30,6 @@ body:has(.staff) {
   font-size: 1.3rem;
 }
 
-.staff__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-/* ---- connection pill ---- */
 .live {
   display: inline-flex;
   align-items: center;

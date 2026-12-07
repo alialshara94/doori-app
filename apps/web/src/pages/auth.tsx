@@ -3,6 +3,7 @@ import { api, type Me } from '../api';
 import { ME_CHANGED, navigate } from '../nav';
 import { venuePath, type VenuePage } from '../router';
 import { CupIcon } from './CupIcon';
+import { Icon, type IconName } from './Icon';
 import { Loader } from './Loader';
 import { loadSettings, loadStaff, loadStats } from './loaders';
 
@@ -68,14 +69,14 @@ export function HomeRedirect({ page }: { page: VenuePage }) {
   return <Loader page />;
 }
 
-const TABS: { page: VenuePage; label: string }[] = [
-  { page: 'staff', label: 'الكاونتر' },
-  { page: 'stats', label: 'الإحصاءات' },
-  { page: 'settings', label: 'إعدادات المحل' },
+const TABS: { page: VenuePage; label: string; icon: IconName }[] = [
+  { page: 'staff', label: 'الكاونتر', icon: 'counter' },
+  { page: 'stats', label: 'الإحصاءات', icon: 'chart' },
+  { page: 'settings', label: 'إعدادات المحل', icon: 'settings' },
 ];
 
-/** Venue name, tabs between the three venue pages, and logout. Shown on every venue page. */
-export function VenueNav({ current }: { current: VenuePage }) {
+/** The top of every venue page: venue name, page extras (children), logout and the tabs. */
+export function VenueNav({ current, children }: { current: VenuePage; children?: ReactNode }) {
   const me = useMe();
   // Fetch the other tabs' code ahead of time, so switching is instant.
   useEffect(() => {
@@ -86,16 +87,21 @@ export function VenueNav({ current }: { current: VenuePage }) {
     go('/login');
   }
   return (
-    <nav className="venue-nav" aria-label="القائمة">
-      <div className="venue-nav__top">
-        <strong className="venue-nav__name">
-          <CupIcon /> {me.venue?.name}
-        </strong>
-        <button type="button" className="btn btn--link" onClick={() => void logout()}>
-          خروج
+    <header className="venue-nav">
+      <div className="appbar">
+        <span className="appbar__avatar">
+          <CupIcon size="1.5rem" />
+        </span>
+        <div className="appbar__title">
+          <strong className="venue-nav__name">{me.venue?.name}</strong>
+          <img src="/doori-horizontal-color.svg" alt="دوري" height={16} />
+        </div>
+        {children}
+        <button type="button" className="iconbtn" onClick={() => void logout()} aria-label="خروج" title="خروج">
+          <Icon name="logout" />
         </button>
       </div>
-      <div className="venue-nav__tabs">
+      <nav className="venue-nav__tabs" aria-label="القائمة">
         {TABS.map((t) => (
           <a
             key={t.page}
@@ -103,10 +109,11 @@ export function VenueNav({ current }: { current: VenuePage }) {
             className={`tab${t.page === current ? ' tab--on' : ''}`}
             aria-current={t.page === current ? 'page' : undefined}
           >
+            <Icon name={t.icon} />
             {t.label}
           </a>
         ))}
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

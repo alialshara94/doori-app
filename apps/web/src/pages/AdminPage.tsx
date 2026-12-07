@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type AccessRequest, type AdminVenue } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
-import '../styles/staff.css';
 import { navigate } from '../nav';
 import { useMe } from './auth';
+import { CupIcon } from './CupIcon';
+import { Icon } from './Icon';
 import { Loader } from './Loader';
 
 type Secret = { title: string; email: string; password: string; emailed?: boolean };
 
-const dateText = (iso: string): string => new Date(iso).toLocaleDateString('ar-IQ');
+const dateText = (iso: string): string => new Date(iso).toLocaleDateString('ar-IQ-u-nu-latn');
 
 /** System admin: approve join requests, create venues and their logins. */
 export default function AdminPage() {
@@ -81,19 +82,35 @@ export default function AdminPage() {
 
   return (
     <main className="admin" dir="rtl" lang="ar">
-      <header className="venue-nav__top">
-        <img src="/doori-horizontal-color.svg" alt="دوري" height={36} />
-        <span>
-          {me.email}{' '}
-          <button type="button" className="btn btn--link" onClick={() => void logout()}>
-            خروج
-          </button>
+      <header className="appbar">
+        <span className="appbar__avatar">
+          <CupIcon size="1.5rem" />
         </span>
+        <div className="appbar__title">
+          <img src="/doori-horizontal-color.svg" alt="دوري" height={20} />
+          <small dir="ltr">{me.email}</small>
+        </div>
+        <button type="button" className="iconbtn" onClick={() => void logout()} aria-label="خروج" title="خروج">
+          <Icon name="logout" />
+        </button>
       </header>
-      <h1>إدارة دوري</h1>
-      <div className="summary" aria-label="ملخص">
-        <span className="chip chip--ready">بانتظار القرار <b>{pending.length}</b></span>
-        <span className="chip">الجهات <b>{venues.length}</b></span>
+      <div className="page-title">
+        <h1>إدارة دوري</h1>
+        <p className="muted">وافق على الطلبات وأدِر الجهات.</p>
+      </div>
+      <div className="tiles" aria-label="ملخص">
+        <div className="card tile">
+          <b>{pending.length}</b>
+          <span>بانتظار القرار</span>
+        </div>
+        <div className="card tile">
+          <b>{venues.length}</b>
+          <span>الجهات</span>
+        </div>
+        <div className="card tile">
+          <b>{venues.reduce((sum, v) => sum + v.orders, 0)}</b>
+          <span>كل الطلبات</span>
+        </div>
       </div>
 
       {error && (
@@ -142,16 +159,29 @@ export default function AdminPage() {
             {requests.map((r) => (
               <li key={r.id} className={`card admin__row admin__row--${r.status}`}>
                 <header>
+                  <span className="avatar" aria-hidden="true">{r.venueName.slice(0, 1)}</span>
                   <strong>{r.venueName}</strong>
                   <span className={`pill${r.status === 'pending' ? '' : ' pill--off'}`}>
                     {r.status === 'pending' ? 'بانتظار القرار' : r.status === 'approved' ? 'موافَق عليه' : 'مرفوض'}
                   </span>
                 </header>
-                <p dir="ltr" style={{ margin: 0, textAlign: 'start' }}>
-                  {r.email} {r.phone ? `· ${r.phone}` : ''}
-                </p>
-                {r.note && <p className="muted" style={{ margin: 0 }}>{r.note}</p>}
-                <small className="muted">{dateText(r.createdAt)}</small>
+                <ul className="meta">
+                  <li>
+                    <Icon name="mail" />
+                    <bdi>{r.email}</bdi>
+                  </li>
+                  {r.phone && (
+                    <li>
+                      <Icon name="phone" />
+                      <bdi dir="ltr">{r.phone}</bdi>
+                    </li>
+                  )}
+                  <li>
+                    <Icon name="clock" />
+                    {dateText(r.createdAt)}
+                  </li>
+                </ul>
+                {r.note && <p className="note">{r.note}</p>}
                 {r.status === 'pending' && (
                   <div className="admin__actions">
                     <button type="button" className="btn btn--primary" onClick={() => void approve(r)}>
@@ -174,12 +204,24 @@ export default function AdminPage() {
           {venues.map((v) => (
             <li key={v.id} className="card admin__row">
               <header>
+                <span className="avatar" aria-hidden="true">{v.name.slice(0, 1)}</span>
                 <strong>{v.name}</strong>
                 <span className={`pill${v.active ? '' : ' pill--off'}`}>{v.active ? 'فعّال' : 'موقوف'}</span>
               </header>
-              <p dir="ltr" className="muted" style={{ margin: 0, textAlign: 'start' }}>
-                /v/{v.slug} · {v.ownerEmail ?? 'بدون مالك'} · {v.orders} orders
-              </p>
+              <ul className="meta">
+                <li>
+                  <Icon name="link" />
+                  <bdi dir="ltr">/v/{v.slug}</bdi>
+                </li>
+                <li>
+                  <Icon name="mail" />
+                  <bdi>{v.ownerEmail ?? 'بدون مالك'}</bdi>
+                </li>
+                <li>
+                  <Icon name="counter" />
+                  {v.orders} طلب
+                </li>
+              </ul>
               <div className="admin__actions">
                 {v.ownerEmail ? (
                   <button type="button" className="btn" onClick={() => void resetPassword(v)}>

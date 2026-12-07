@@ -1,5 +1,5 @@
 import { VenueNav } from './auth';
-import { CupIcon } from './CupIcon';
+import { Icon } from './Icon';
 import { Loader } from './Loader';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type ChannelStat, type DeviceKey, type Stats } from '../api';
@@ -73,22 +73,24 @@ export default function StatsPage() {
 
   return (
     <main className="stats" dir="rtl" lang="ar">
-      <header className="stats__header">
-        <img src="/doori-horizontal-color.svg" alt="دوري" height={36} />
+      <VenueNav current="stats" />
+
+      <div className="page-title page-title--row">
+        <div>
+          <h1>إحصاءات التجربة</h1>
+          <p className="muted">هل يوصل التنبيه للزبون؟</p>
+        </div>
         <div className="stats__actions">
           <button type="button" className="btn" onClick={load}>
+            <Icon name="refresh" />
             تحديث
           </button>
           <a className="btn btn--primary" href="/api/stats/events.csv" download>
+            <Icon name="download" />
             تصدير CSV
           </a>
         </div>
-      </header>
-      <VenueNav current="stats" />
-
-      <h1>
-        إحصاءات التجربة <CupIcon />
-      </h1>
+      </div>
 
       {error && !stats && <p role="alert" className="stats__note">تعذّر الاتصال بالخادم. تأكد أنه شغّال وحدّث الصفحة.</p>}
       {!stats && !error && <Loader />}

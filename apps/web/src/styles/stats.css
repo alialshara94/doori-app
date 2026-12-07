@@ -31,22 +31,17 @@ body:has(.stats) {
   margin-bottom: 10px;
 }
 
-.stats__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 .stats__actions {
   display: flex;
   gap: 8px;
 }
 
-.stats a.btn {
+.stats__actions .btn {
   text-decoration: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .stats__note {
@@ -267,5 +262,22 @@ body:has(.stats) {
 @media (prefers-reduced-motion: reduce) {
   .stats .card {
     animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero {
+    justify-content: center;
+    text-align: center;
+  }
+  .stats__actions {
+    width: 100%;
+  }
+  .stats__actions .btn {
+    flex: 1;
+  }
+  /* two numbers per row instead of one tall column */
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

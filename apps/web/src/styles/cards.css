@@ -24,14 +24,81 @@ body:has(.stats) {
   background-attachment: fixed;
 }
 
-/* Page titles get a small coral-free aqua underline swoosh. */
-.staff h1::after,
-.stats h1::after {
-  content: '';
-  display: block;
-  width: 56px;
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: var(--doori-aqua-500);
+/* ---- shared page chrome: app bar, titles, icon buttons ---- */
+.appbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 2px solid var(--doori-aqua-100);
+  border-radius: 22px;
+  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.06);
+}
+
+.appbar__avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--doori-aqua-100);
+}
+
+.appbar__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.appbar__title strong,
+.appbar__title small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appbar__title small {
+  color: var(--doori-text-muted);
+}
+
+.iconbtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--doori-navy-100);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--doori-navy-500);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.iconbtn:hover {
+  background: var(--doori-aqua-50);
+}
+
+.page-title h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  line-height: 1.3;
+}
+
+.page-title p {
+  margin: 0;
+}
+
+.page-title--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
 }

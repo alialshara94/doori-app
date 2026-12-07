@@ -55,15 +55,16 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="staff" dir="rtl" lang="ar">
-      <header className="staff__header">
-        <img src="/doori-horizontal-color.svg" alt="دوري" height={36} />
-      </header>
+    <main className="staff settings" dir="rtl" lang="ar">
       <VenueNav current="settings" />
-      <h1>إعدادات المحل</h1>
+      <div className="page-title">
+        <h1>إعدادات المحل</h1>
+        <p className="muted">هذا اللي يشوفه الزبون على هاتفه.</p>
+      </div>
 
-      <form className="card form" onSubmit={onSave}>
-        <fieldset>
+      <form className="form settings-form" onSubmit={onSave}>
+        <div className="settings-form__fields">
+        <fieldset className="card">
           <legend>هوية المحل</legend>
         <label>
           اسم المحل
@@ -74,15 +75,15 @@ export default function SettingsPage() {
           <input type="url" maxLength={500} placeholder="https://..." value={form.logoUrl ?? ''} onChange={set('logoUrl')} dir="ltr" />
         </label>
         </fieldset>
-        <fieldset>
+        <fieldset className="card">
           <legend>رسالة للزبون</legend>
         <label>
           رسالة ترحيب للزبون
           <textarea maxLength={280} rows={3} value={form.welcome ?? ''} onChange={set('welcome')} />
-          <small>{(form.welcome ?? '').length} / 280</small>
+          <small dir="ltr">{(form.welcome ?? '').length} / 280</small>
         </label>
         </fieldset>
-        <fieldset>
+        <fieldset className="card">
           <legend>روابط وتواصل (تظهر بعد استلام الطلب)</legend>
         <label>
           رابط التقييم (قوقل مثلاً)
@@ -102,14 +103,20 @@ export default function SettingsPage() {
         </label>
 
         </fieldset>
+        </div>
 
-        <section className="preview" aria-label="معاينة ما يراه الزبون">
+        <aside className="preview" aria-label="معاينة ما يراه الزبون">
           <small>هكذا يراه الزبون</small>
           {form.logoUrl ? <img src={form.logoUrl} alt="" /> : null}
           <strong>{form.name || 'اسم المحل'}</strong>
+          <div className="preview__ticket">
+            <span>رقم طلبك</span>
+            <b>47</b>
+          </div>
           {form.welcome ? <p>{form.welcome}</p> : null}
-        </section>
+        </aside>
 
+        <div className="savebar">
         {state === 'error' && (
           <p role="alert" className="form__error">
             {message}
@@ -123,6 +130,7 @@ export default function SettingsPage() {
         <button type="submit" className="btn btn--primary btn--big" disabled={state === 'saving' || state === 'loading'}>
           {state === 'saving' ? 'جارٍ الحفظ…' : 'احفظ'}
         </button>
+        </div>
       </form>
     </main>
   );
