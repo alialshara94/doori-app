@@ -107,4 +107,12 @@ VAPID_SUBJECT=mailto:<إيميلك>
 5. Settings ثم Networking ثم Generate Domain، وبعدها Redeploy.
 6. الفحص: `https://<الرابط>/api/health` ثم `/login`.
 
+### الدخول بكوكل (اختياري)
+
+1. في [Google Cloud](https://console.cloud.google.com/auth/clients): أنشئ مشروعاً، واملأ صفحة Branding (اسم التطبيق وإيميل الدعم).
+2. Create client من نوع Web application. في Authorized JavaScript origins أضف رابط Railway (بدون `/` بالآخر)، وللتجربة المحلية `http://localhost` و `http://localhost:5173`.
+3. انسخ Client ID وضعه في المتغير `GOOGLE_CLIENT_ID` (في Railway، ومحلياً في `apps/api/.env`).
+
+الزر لا يظهر بدون هذا المتغير. الدخول يتم فقط لحساب موافق عليه بنفس الإيميل (Gmail أو Google Workspace)، وغير ذلك يتحول إلى طلب انضمام بانتظار الموافقة. لا يعمل على عنوان IP محلي. الكاشير يبقى باسم المستخدم و PIN.
+
 للانتقال إلى VPS لاحقاً: نفس الـ `Dockerfile` يشتغل هناك مع PostgreSQL ونفس المتغيرات، خلف HTTPS.

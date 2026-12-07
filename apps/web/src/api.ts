@@ -36,6 +36,8 @@ export interface Me {
   branch: { id: string; name: string } | null;
 }
 
+export type GoogleResult = { status: 'ok'; me: Me } | { status: 'pending' } | { status: 'unknown'; email: string };
+
 export interface Branch {
   id: string;
   name: string;
@@ -159,7 +161,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
   let res = await send();
   // The access token lives 15 minutes: renew it quietly and repeat the request.
-  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/logout' && !path.startsWith('/orders/by-token')) {
+  if (res.status === 401 && path !== '/auth/login' && path !== '/auth/google' && path !== '/auth/logout' && !path.startsWith('/orders/by-token')) {
     if (await refreshSession()) res = await send();
     else if (path !== '/auth/me') window.location.assign('/login');
   }
@@ -198,6 +200,8 @@ export const api = {
     ),
   login: (email: string, password: string) =>
     request<Me>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  googleLogin: (credential: string) =>
+    request<GoogleResult>('/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<Me>('/auth/me'),
   getVenue: () => request<Venue>('/venue'),
@@ -231,7 +235,7 @@ export const api = {
     resetPassword: (id: string) =>
       request<{ email: string; tempPassword: string }>(`/admin/venues/${id}/reset-password`, { method: 'POST' }),
   },
-  config: () => request<{ publicWebUrl: string }>('/config'),
+  config: () => request<{ publicWebUrl: string; googleClientId: string | null }>('/config'),
   listOpen: () => request<Order[]>('/orders/open'),
   createOrder: (displayNumber: string, branchId?: string) =>
     request<Order>('/orders', { method: 'POST', body: JSON.stringify({ displayNumber, branchId }) }),

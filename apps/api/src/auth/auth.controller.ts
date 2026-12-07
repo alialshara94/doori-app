@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nes
 import type { Response } from 'express';
 import { AuthGuard, CurrentUser, type AuthedRequest } from './auth.guard.js';
 import { AuthService, type MeResponse } from './auth.service.js';
+import { GoogleService } from './google.service.js';
 import { RefreshService } from './refresh.service.js';
 import { cookieHeader, createSession, parseCookies, REFRESH_COOKIE, refreshCookieHeader, type SessionUser } from './session.js';
 
@@ -10,6 +11,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly refreshTokens: RefreshService,
+    private readonly google: GoogleService,
   ) {}
 
   /** `email` is the manager's email or the cashier's username; `password` the password or PIN. */
@@ -21,9 +23,26 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<MeResponse> {
     const user = await this.auth.login(body?.email, body?.password, req.ip ?? 'unknown');
+    await this.signIn(user, res);
+    return this.auth.me(user);
+  }
+
+  /** Google ID token from the browser. Signs in approved accounts only. */
+  @Post('google')
+  @HttpCode(200)
+  async googleLogin(
+    @Body() body: { credential?: unknown },
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ status: 'ok'; me: MeResponse } | { status: 'pending' } | { status: 'unknown'; email: string }> {
+    const outcome = await this.google.signIn(body?.credential);
+    if (outcome.status !== 'ok') return outcome;
+    await this.signIn(outcome.user, res);
+    return { status: 'ok', me: await this.auth.me(outcome.user) };
+  }
+
+  private async signIn(user: SessionUser, res: Response): Promise<void> {
     const refresh = await this.refreshTokens.issue(user.id);
     res.setHeader('Set-Cookie', [cookieHeader(createSession(user)), refreshCookieHeader(refresh)]);
-    return this.auth.me(user);
   }
 
   /** New access token from the refresh cookie: this is what keeps people signed in. */

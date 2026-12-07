@@ -486,3 +486,31 @@ body:has(.admin) {
     font-size: 0.85rem;
   }
 }
+
+/* ---- Google sign-in button and the "or" divider under it ---- */
+.google {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.google__button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  color-scheme: light;
+}
+
+.google__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--doori-text-muted);
+}
+
+.google__or::before,
+.google__or::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid var(--doori-aqua-200);
+}

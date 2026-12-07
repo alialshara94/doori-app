@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Google's sign-in button needs this on http://localhost.
+    headers: { 'Referrer-Policy': 'no-referrer-when-downgrade' },
     // In dev the browser talks to Vite only; Vite forwards api + websocket calls.
     proxy: {
       '/api': API,

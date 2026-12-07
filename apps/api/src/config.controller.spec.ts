@@ -8,7 +8,7 @@ describe('ConfigController', () => {
 
   it('returns PUBLIC_WEB_URL without a trailing slash', () => {
     process.env.PUBLIC_WEB_URL = 'https://doori.example.com/';
-    expect(new ConfigController().get()).toEqual({ publicWebUrl: 'https://doori.example.com' });
+    expect(new ConfigController().get()).toEqual({ publicWebUrl: 'https://doori.example.com', googleClientId: null });
   });
 
   it('falls back to the dev server address', () => {

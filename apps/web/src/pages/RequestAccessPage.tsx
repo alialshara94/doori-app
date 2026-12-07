@@ -1,13 +1,31 @@
 import { useState, type FormEvent } from 'react';
-import { api } from '../api';
+import { api, type GoogleResult } from '../api';
+import { navigate } from '../nav';
+import { homeFor } from './auth';
+import { GoogleSignIn } from './GoogleSignIn';
+import { takeGoogleEmail } from './googleEmail';
 import '../styles/cards.css';
 import '../styles/forms.css';
 
 export default function RequestAccessPage() {
-  const [form, setForm] = useState({ venueName: '', email: '', phone: '', note: '' });
+  /** set when the person arrived from "sign in with Google" on the login page */
+  const [fromGoogle, setFromGoogle] = useState(takeGoogleEmail);
+  const [form, setForm] = useState({ venueName: '', email: fromGoogle, phone: '', note: '' });
   const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
+  const [pending, setPending] = useState(false);
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  function onGoogle(result: GoogleResult) {
+    if (result.status === 'ok') navigate(homeFor(result.me), { replace: true });
+    else if (result.status === 'pending') {
+      setPending(true);
+      setState('sent');
+    } else {
+      setFromGoogle(result.email);
+      setForm((f) => ({ ...f, email: result.email }));
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +48,7 @@ export default function RequestAccessPage() {
       {state === 'sent' ? (
         <div className="card form" role="status">
           <p>
-            <strong>وصل طلبك، شكراً لك.</strong>
+            <strong>{pending ? 'طلبك وصل من قبل وينتظر الموافقة.' : 'وصل طلبك، شكراً لك.'}</strong>
           </p>
           <p className="muted">نراجعه ونتواصل معك على الإيميل عند الموافقة.</p>
           <a className="btn" href="/login">
@@ -38,6 +56,14 @@ export default function RequestAccessPage() {
           </a>
         </div>
       ) : (
+        <>
+        {fromGoogle ? (
+          <p role="status" className="note">
+            أخذنا إيميلك من كوكل. اكتب اسم المحل وأرسل الطلب.
+          </p>
+        ) : (
+          <GoogleSignIn onResult={onGoogle} onError={() => setState('error')} />
+        )}
         <form className="card form" onSubmit={onSubmit}>
           <label>
             اسم المحل
@@ -64,6 +90,7 @@ export default function RequestAccessPage() {
             {state === 'busy' ? 'جارٍ الإرسال…' : 'أرسل الطلب'}
           </button>
         </form>
+        </>
       )}
       <p className="muted">
         عندك حساب؟ <a href="/login">سجّل الدخول</a>

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, type GoogleResult, type Me } from '../api';
 import '../styles/cards.css';
 import '../styles/forms.css';
 import { navigate } from '../nav';
 import { homeFor } from './auth';
 import { CupIcon } from './CupIcon';
+import { GoogleSignIn } from './GoogleSignIn';
+import { rememberGoogleEmail } from './googleEmail';
 import { PasswordField } from './PasswordField';
 
 export default function LoginPage() {
@@ -13,17 +15,37 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function enter(me: Me) {
+    const home = homeFor(me);
+    if (home === '/login') {
+      setError('هذا الحساب غير مرتبط بمحل');
+      setBusy(false);
+    } else navigate(home, { replace: true });
+  }
+
+  function onGoogle(result: GoogleResult) {
+    setError(null);
+    if (result.status === 'ok') enter(result.me);
+    else if (result.status === 'pending') setError('طلبك وصل وينتظر موافقة الإدارة.');
+    else {
+      rememberGoogleEmail(result.email);
+      navigate('/request-access');
+    }
+  }
+
+  const onGoogleError = (err: unknown) =>
+    setError(
+      err instanceof ApiError && err.status === 403
+        ? 'هذا الإيميل يدخل بكلمة السر، مو بكوكل'
+        : 'تعذّر الدخول بكوكل، جرّب بكلمة السر',
+    );
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const me = await api.login(email, password);
-      const home = homeFor(me);
-      if (home === '/login') {
-        setError('هذا الحساب غير مرتبط بمحل');
-        setBusy(false);
-      } else navigate(home, { replace: true });
+      enter(await api.login(email, password));
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401 && /Too many/.test(err.message)
@@ -41,6 +63,7 @@ export default function LoginPage() {
         <h1>أهلاً بك <CupIcon /></h1>
         <p className="muted form-page__sub">سجّل الدخول لتتابع طلبات محلك.</p>
       </div>
+      <GoogleSignIn onResult={onGoogle} onError={onGoogleError} />
       <form className="card form" onSubmit={onSubmit}>
         <label>
           الإيميل أو اسم المستخدم

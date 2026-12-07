@@ -7,8 +7,9 @@ export class ConfigController {
    * customer's phone (a tunnel or the real domain), not just localhost.
    */
   @Get()
-  get(): { publicWebUrl: string } {
+  get(): { publicWebUrl: string; googleClientId: string | null } {
     const url = process.env.PUBLIC_WEB_URL ?? process.env.WEB_ORIGIN ?? 'http://localhost:5173';
-    return { publicWebUrl: url.replace(/\/+$/, '') };
+    // The client id is public by design; it is what shows the Google button.
+    return { publicWebUrl: url.replace(/\/+$/, ''), googleClientId: process.env.GOOGLE_CLIENT_ID || null };
   }
 }
