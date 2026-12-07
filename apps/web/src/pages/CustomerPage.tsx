@@ -3,6 +3,8 @@ import { api, type CustomerOrder, type Order, type OrderStatus, type Venue } fro
 import { createRinger } from '../alerts/ringer';
 import { enablePush, needsHomeScreenInstall, type PushResult } from '../alerts/push';
 import { createWakeLock } from '../alerts/wakeLock';
+import { CupIcon } from './CupIcon';
+import { Icon, type IconName } from './Icon';
 import { Loader } from './Loader';
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
@@ -14,32 +16,33 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; order: CustomerOrder };
 type AlertState = 'off' | 'busy' | 'on' | 'failed';
 
+const AUTO_STOP_MS = 30_000;
+const HOLD_MS = 2000;
+
+const STEPS = ['التحضير', 'جاهز', 'الاستلام'];
+const STEP_OF: Record<OrderStatus, number> = { created: 0, ready: 1, collected: 2 };
+
+/** Where the order is now: preparing, ready, picked up. */
+function Steps({ status }: { status: OrderStatus }) {
+  const current = STEP_OF[status];
+  return (
+    <ol className="steps" aria-label="مراحل الطلب">
+      {STEPS.map((label, i) => (
+        <li key={label} className={i < current ? 'is-done' : i === current ? 'is-current' : undefined} aria-current={i === current ? 'step' : undefined}>
+          <span className="steps__mark">{i < current || status === 'collected' ? <Icon name="check" /> : i + 1}</span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /**
  * Customer page /o/:token. The "enable alert" tap unlocks sound, keeps the
  * screen awake, and subscribes to Web Push. When staff press "ready" the
  * phone rings (sound + coral flash + vibration) until the customer taps
  * "استلمت". Web Push covers the case where this page is closed or locked.
  */
-function BellIcon() {
-  return (
-    <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" />
-      <path d="M10 20a2 2 0 0 0 4 0" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  );
-}
-
-const AUTO_STOP_MS = 30_000;
-const HOLD_MS = 2000;
-
 export function CustomerPage({ token }: { token: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [alert, setAlert] = useState<AlertState>('off');
@@ -210,20 +213,34 @@ export function CustomerPage({ token }: { token: string }) {
         <img className="brand" src="/doori-horizontal-color.svg" alt="دوري" height={34} />
       )}
       {state.kind === 'loading' && <Loader />}
-      {state.kind === 'error' && <p>لم نجد هذا الطلب.</p>}
+      {state.kind === 'error' && (
+        <div className="card notfound">
+          <CupIcon size="3rem" />
+          <p>لم نجد هذا الطلب.</p>
+          <p className="muted">امسح رمز QR من الكاونتر مرة ثانية.</p>
+        </div>
+      )}
 
       {order && (
         <>
+          {order.venue.welcome && !flashing && <p className="welcome">{order.venue.welcome}</p>}
+
+          {flashing && (
+            <span className="ringbell" aria-hidden="true">
+              <Icon name="bell" />
+            </span>
+          )}
+
           <section className={`ticket${isReady ? ' ticket--ready' : ''}`} aria-label="طلبك">
             <p className="ticket__label">رقم طلبك</p>
             <div className="order-number">{order.displayNumber}</div>
+            <div className="ticket__tear" aria-hidden="true" />
             <p className={`status${isReady ? ' status--ready' : ''}`} role="status">
               <span className="status__dot" aria-hidden="true" />
               {STATUS_TEXT[order.status]}
             </p>
+            <Steps status={order.status} />
           </section>
-
-          {order.venue.welcome && !flashing && <p className="welcome">{order.venue.welcome}</p>}
 
           {flashing && (
             <button type="button" className="btn btn--ring" onClick={onAcknowledge}>
@@ -255,22 +272,28 @@ export function CustomerPage({ token }: { token: string }) {
           {order.status === 'created' && alert !== 'on' && (
             <>
               <button type="button" className="btn btn--primary btn--big" onClick={() => void onEnable()} disabled={alert === 'busy'}>
-                <BellIcon />
-              {alert === 'busy' ? 'جارٍ التفعيل…' : 'فعّل التنبيه'}
+                <Icon name="bell" />
+                {alert === 'busy' ? 'جارٍ التفعيل…' : 'فعّل التنبيه'}
               </button>
               <p className="muted hint">اضغط الزر وارتاح، هاتفك يرن لما يجهز طلبك.</p>
               {needsHomeScreenInstall() && (
-                <p className="hint">
+                <p className="hint hint--box">
+                  <Icon name="share" />
                   على الآيفون: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، وافتح الرابط منها حتى يصلك التنبيه والشاشة مقفلة.
                 </p>
               )}
-              {alert === 'failed' && <p className="hint">تعذّر التفعيل. ابقَ في هذه الصفحة وسننادي رقمك.</p>}
+              {alert === 'failed' && <p className="hint hint--box">تعذّر التفعيل. ابقَ في هذه الصفحة وسننادي رقمك.</p>}
             </>
           )}
 
           {order.status === 'created' && alert === 'on' && (
-            <div className="hint" role="status">
-              <p className="hint__ok"><CheckIcon /> التنبيه مفعّل. اترك هذه الصفحة مفتوحة.</p>
+            <div className="hint hint--box" role="status">
+              <p className="hint__ok">
+                <span className="hint__badge">
+                  <Icon name="check" />
+                </span>
+                التنبيه مفعّل. اترك هذه الصفحة مفتوحة.
+              </p>
               {push === 'subscribed' ? (
                 <p className="muted">وإذا قفلت الشاشة سيصلك إشعار أيضاً.</p>
               ) : (
@@ -298,7 +321,13 @@ export function CustomerPage({ token }: { token: string }) {
 function VenueHeader({ venue }: { venue: Venue }) {
   return (
     <header className="venue-head">
-      {venue.logoUrl ? <img src={venue.logoUrl} alt={venue.name} referrerPolicy="no-referrer" /> : null}
+      {venue.logoUrl ? (
+        <img src={venue.logoUrl} alt={venue.name} referrerPolicy="no-referrer" />
+      ) : (
+        <span className="venue-head__badge">
+          <CupIcon size="2rem" />
+        </span>
+      )}
       <h1>{venue.name}</h1>
     </header>
   );
@@ -307,16 +336,17 @@ function VenueHeader({ venue }: { venue: Venue }) {
 /** Marketing links the venue chose: review, instagram, website, phone. */
 function VenueLinks({ venue }: { venue: Venue }) {
   const links = [
-    venue.reviewUrl && { href: venue.reviewUrl, label: 'قيّم تجربتك' },
-    venue.instagramUrl && { href: venue.instagramUrl, label: 'تابعنا على إنستغرام' },
-    venue.websiteUrl && { href: venue.websiteUrl, label: 'موقعنا' },
-    venue.phone && { href: `tel:${venue.phone.replace(/[^\d+]/g, '')}`, label: `اتصل بنا ${venue.phone}` },
-  ].filter((l): l is { href: string; label: string } => Boolean(l));
+    venue.reviewUrl && { href: venue.reviewUrl, label: 'قيّم تجربتك', icon: 'star' },
+    venue.instagramUrl && { href: venue.instagramUrl, label: 'تابعنا على إنستغرام', icon: 'instagram' },
+    venue.websiteUrl && { href: venue.websiteUrl, label: 'موقعنا', icon: 'globe' },
+    venue.phone && { href: `tel:${venue.phone.replace(/[^\d+]/g, '')}`, label: `اتصل بنا ${venue.phone}`, icon: 'phone' },
+  ].filter((l): l is { href: string; label: string; icon: IconName } => Boolean(l));
   if (links.length === 0) return null;
   return (
     <nav className="venue-links" aria-label="روابط المحل">
       {links.map((l) => (
         <a key={l.href} className="btn" href={l.href} target="_blank" rel="noopener noreferrer">
+          <Icon name={l.icon} />
           {l.label}
         </a>
       ))}
