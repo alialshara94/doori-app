@@ -78,3 +78,33 @@ Socket.IO: الزبون يرسل `order:join { token }`، والموظف يرس�
 - **الأسعار:** 24,750 د.ع بالشهر للجهة (تشمل الفرع الأول)، و 14,750 لكل فرع إضافي، والسنة بسعر 10 أشهر. قابلة للتعديل من لوحة المدير. الدفع يُسجَّل يدوياً.
 - **الانتهاء:** مهلة 7 أيام بعد تاريخ الانتهاء، بعدها يتوقف إنشاء الطلبات الجديدة فقط.
 - **البقاء مسجّل:** توكن دخول 15 دقيقة يتجدد تلقائياً بتوكن تحديث لمدة 60 يوم. إيقاف الكاشير يسري خلال 15 دقيقة على الأكثر.
+
+## الرفع على Railway (للعرض)
+
+ملف `Dockerfile` يبني صورة وحدة: الـ API يقدّم الواجهة على نفس الرابط، ويطبّق ترحيلات القاعدة عند كل تشغيل. Redis غير مطلوب لنسخة واحدة.
+
+1. ارفع المستودع على GitHub (خاص). ملفات `.env` مستثناة.
+2. في Railway: New Project ثم Deploy from GitHub repo، واختر المستودع. اختر المنطقة EU West.
+3. في نفس المشروع: New ثم Database ثم PostgreSQL.
+4. في خدمة التطبيق، تبويب Variables، أضف:
+
+```
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+PUBLIC_WEB_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+WEB_ORIGIN=https://${{RAILWAY_PUBLIC_DOMAIN}}
+TRUST_PROXY=1
+AUTH_SECRET=<نص عشوائي طويل>
+ADMIN_EMAIL=<إيميلك>
+ADMIN_PASSWORD=<10 أحرف على الأقل>
+VAPID_PUBLIC_KEY=<من الأمر أدناه>
+VAPID_PRIVATE_KEY=<من الأمر أدناه>
+VAPID_SUBJECT=mailto:<إيميلك>
+```
+
+- `AUTH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+- مفاتيح VAPID: `pnpm --filter api vapid`
+
+5. Settings ثم Networking ثم Generate Domain، وبعدها Redeploy.
+6. الفحص: `https://<الرابط>/api/health` ثم `/login`.
+
+للانتقال إلى VPS لاحقاً: نفس الـ `Dockerfile` يشتغل هناك مع PostgreSQL ونفس المتغيرات، خلف HTTPS.
