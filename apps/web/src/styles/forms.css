@@ -1,11 +1,7 @@
 /* Login / request access / settings / admin. Same look: aqua page, white cards, navy text. */
 body:has(.form-page),
 body:has(.admin) {
-  background:
-    radial-gradient(circle at 10% 0%, var(--doori-aqua-200) 0, transparent 32%),
-    radial-gradient(circle at 100% 100%, var(--doori-aqua-100) 0, transparent 40%),
-    var(--doori-bg-soft);
-  background-attachment: fixed;
+  background: var(--doori-bg-soft);
 }
 
 .form-page {
@@ -385,16 +381,7 @@ body:has(.admin) {
   padding: 22px 20px;
   border-radius: 24px;
   border-color: var(--doori-aqua-200);
-  border-top: 8px solid var(--doori-aqua-500);
   box-shadow: 0 14px 34px rgba(16, 42, 67, 0.1);
-  animation: form-rise 0.4s ease-out both;
-}
-
-@keyframes form-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
 }
 
 .pw {

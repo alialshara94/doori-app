@@ -222,11 +222,6 @@ body:has(.staff) {
   animation: pop-in 0.3s ease-out;
 }
 
-.order:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(16, 42, 67, 0.12);
-}
-
 .order__top {
   display: flex;
   align-items: center;
@@ -281,14 +276,6 @@ body:has(.staff) {
   background: #fff;
   border: 1.5px solid var(--doori-aqua-300);
   color: var(--doori-aqua-800);
-}
-
-.order__status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .order__time {
@@ -412,9 +399,6 @@ body:has(.staff) {
   .live--on .live__dot {
     animation: none;
   }
-  .order:hover {
-    transform: none;
-  }
 }
 
 /* Narrow phones: stack the number box above the button so both stay usable. */
@@ -429,11 +413,6 @@ body:has(.staff) {
     font-size: 1.7rem;
   }
 }
-
-/* Staff polish: cards slide in one after another. */
-.order:nth-child(2) { animation-delay: 0.05s; }
-.order:nth-child(3) { animation-delay: 0.1s; }
-.order:nth-child(4) { animation-delay: 0.15s; }
 
 .create input {
   box-shadow: inset 0 2px 4px rgba(16, 42, 67, 0.06);

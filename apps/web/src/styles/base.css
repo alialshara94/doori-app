@@ -34,10 +34,7 @@ h2,
 }
 
 .page--customer {
-  background:
-    radial-gradient(circle at 12% 8%, var(--doori-aqua-100) 0, transparent 38%),
-    radial-gradient(circle at 92% 94%, var(--doori-aqua-200) 0, transparent 34%),
-    var(--doori-bg-soft);
+  background: var(--doori-bg-soft);
   justify-content: center;
   text-align: center;
 }
@@ -317,20 +314,6 @@ h2,
 }
 
 /* ---------- Customer page polish ---------- */
-.page--customer > * {
-  animation: rise 0.45s ease-out both;
-}
-.page--customer > :nth-child(2) { animation-delay: 0.05s; }
-.page--customer > :nth-child(3) { animation-delay: 0.1s; }
-.page--customer > :nth-child(4) { animation-delay: 0.15s; }
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
 .brand {
   margin-bottom: 12px;
 }
@@ -437,7 +420,6 @@ h2,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page--customer > *,
   .status__dot,
   .ticket--ready {
     animation: none;

@@ -62,11 +62,6 @@ body:has(.stats) {
   margin: 0;
 }
 
-.stats .card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(16, 42, 67, 0.1);
-}
-
 /* ---- hero ---- */
 .hero {
   display: flex;
@@ -241,27 +236,6 @@ body:has(.stats) {
 @media (prefers-reduced-motion: reduce) {
   .bar__fill {
     transition: none;
-  }
-  .stats .card:hover {
-    transform: none;
-  }
-}
-
-/* Cards rise in softly when the page opens. */
-.stats .card {
-  animation: stats-rise 0.4s ease-out both;
-}
-
-@keyframes stats-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stats .card {
-    animation: none;
   }
 }
 

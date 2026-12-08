@@ -5,23 +5,12 @@
   border-radius: var(--doori-radius);
   padding: 18px;
   box-shadow: 0 6px 18px rgba(16, 42, 67, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
-  }
-}
-
-/* Shared page backdrop for staff + stats: soft aqua blobs. */
+/* Shared page backdrop for staff + stats: flat soft aqua. */
 body:has(.staff),
 body:has(.stats) {
-  background:
-    radial-gradient(circle at 8% 0%, var(--doori-aqua-200) 0, transparent 30%),
-    radial-gradient(circle at 100% 100%, var(--doori-aqua-100) 0, transparent 40%),
-    var(--doori-bg-soft);
-  background-attachment: fixed;
+  background: var(--doori-bg-soft);
 }
 
 /* ---- shared page chrome: app bar, titles, icon buttons ---- */

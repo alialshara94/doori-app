@@ -4,7 +4,6 @@ import '../styles/cards.css';
 import '../styles/forms.css';
 import { navigate } from '../nav';
 import { homeFor } from './auth';
-import { CupIcon } from './CupIcon';
 import { GoogleSignIn } from './GoogleSignIn';
 import { rememberGoogleEmail } from './googleEmail';
 import { PasswordField } from './PasswordField';
@@ -60,7 +59,7 @@ export default function LoginPage() {
     <main className="form-page" dir="rtl" lang="ar">
       <img src="/doori-horizontal-color.svg" alt="دوري" height={40} />
       <div>
-        <h1>أهلاً بك <CupIcon /></h1>
+        <h1>أهلاً بك</h1>
         <p className="muted form-page__sub">سجّل الدخول لتتابع طلبات محلك.</p>
       </div>
       <GoogleSignIn onResult={onGoogle} onError={onGoogleError} />
