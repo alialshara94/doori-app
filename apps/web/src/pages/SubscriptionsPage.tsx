@@ -40,6 +40,7 @@ function PricingForm({ prices, onSave }: { prices: Prices; onSave: (p: Prices) =
       {field('extraBranchMonthly', 'كل فرع إضافي بالشهر', 10_000_000)}
       {field('yearlyMonths', 'السنة تنحسب كم شهر', 12)}
       <button type="submit" className="btn btn--primary">
+        <Icon name="check" />
         احفظ الأسعار
       </button>
     </form>
@@ -102,6 +103,7 @@ function BranchRow({ branch, prices, onPay }: { branch: Branch; prices: Prices; 
           </label>
           <div className="row__actions">
             <button type="submit" className="btn btn--primary" disabled={busy}>
+              <Icon name="check" />
               أكد الدفعة
             </button>
             <button type="button" className="btn" onClick={() => setOpen(false)}>
@@ -112,6 +114,7 @@ function BranchRow({ branch, prices, onPay }: { branch: Branch; prices: Prices; 
       ) : (
         <div className="row__actions">
           <button type="button" className="btn" onClick={() => setOpen(true)}>
+            <Icon name="wallet" />
             سجّل دفعة
           </button>
         </div>
@@ -223,6 +226,7 @@ export default function SubscriptionsPage() {
               <div className="section-head">
                 <h2>{venueName}</h2>
                 <button type="button" className="btn" onClick={() => addBranch(venueId, venueName)}>
+                  <Icon name="plus" />
                   أضف فرع
                 </button>
               </div>

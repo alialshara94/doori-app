@@ -6,6 +6,7 @@ import { GoogleSignIn } from './GoogleSignIn';
 import { takeGoogleEmail } from './googleEmail';
 import '../styles/cards.css';
 import '../styles/forms.css';
+import { Icon } from './Icon';
 
 export default function RequestAccessPage() {
   /** set when the person arrived from "sign in with Google" on the login page */
@@ -87,6 +88,7 @@ export default function RequestAccessPage() {
             </p>
           )}
           <button type="submit" className="btn btn--primary btn--big" disabled={state === 'busy'}>
+            <Icon name="send" />
             {state === 'busy' ? 'جارٍ الإرسال…' : 'أرسل الطلب'}
           </button>
         </form>

@@ -28,7 +28,7 @@ describe('TeamPage', () => {
 
     expect(await screen.findByText('سارة')).toBeTruthy();
     expect(screen.queryByRole('form', { name: 'إضافة كاشير' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '+ كاشير جديد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'كاشير جديد' }));
     expect(screen.getByRole('form', { name: 'إضافة كاشير' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'رمز جديد' }));

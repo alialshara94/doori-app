@@ -397,10 +397,6 @@ body:has(.admin) {
   }
 }
 
-.form .btn--big {
-  box-shadow: 0 8px 20px rgba(16, 42, 67, 0.22);
-}
-
 .pw {
   position: relative;
   display: block;
@@ -513,4 +509,23 @@ body:has(.admin) {
   content: '';
   flex: 1;
   border-top: 2px solid var(--doori-aqua-200);
+}
+
+/* On a wide screen a save button does not need to stretch across the whole card. */
+@media (min-width: 640px) {
+  .admin form.card > .btn {
+    align-self: flex-start;
+    min-width: 14rem;
+  }
+}
+
+/* The small square buttons share the same pressable edge. */
+.iconbtn {
+  border-color: var(--doori-aqua-200);
+  box-shadow: 0 3px 0 var(--doori-aqua-200);
+}
+
+.iconbtn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--doori-aqua-200);
 }

@@ -5,6 +5,7 @@ import '../styles/forms.css';
 import '../styles/staff.css';
 import { ME_CHANGED } from '../nav';
 import { VenueNav } from './auth';
+import { Icon } from './Icon';
 
 type Form = Omit<Venue, 'slug'>;
 const EMPTY: Form = { name: '', logoUrl: '', welcome: '', websiteUrl: '', reviewUrl: '', instagramUrl: '', phone: '' };
@@ -128,6 +129,7 @@ export default function SettingsPage() {
           </p>
         )}
         <button type="submit" className="btn btn--primary btn--big" disabled={state === 'saving' || state === 'loading'}>
+          <Icon name="check" />
           {state === 'saving' ? 'جارٍ الحفظ…' : 'احفظ'}
         </button>
         </div>

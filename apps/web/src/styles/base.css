@@ -63,44 +63,85 @@ h2,
   color: var(--doori-text-muted);
 }
 
+/*
+ * Buttons: a chunky "key" with a solid edge that goes down when pressed.
+ * --edge is the only thing a variant has to change besides its colours.
+ */
 .btn {
-  font: inherit;
-  font-size: 1.1rem;
+  --edge: var(--doori-aqua-200);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--doori-font-ar);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-decoration: none;
   min-height: 48px; /* comfortable touch target */
-  padding: 10px 18px;
-  border-radius: var(--doori-radius);
-  border: 2px solid var(--doori-navy-500);
+  padding: 8px 20px;
+  border-radius: 14px;
+  border: 2px solid var(--doori-aqua-200);
   background: var(--doori-bg);
   color: var(--doori-navy-500);
+  box-shadow: 0 4px 0 var(--edge);
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--doori-aqua-50);
+    border-color: var(--doori-aqua-400);
+  }
+  .btn--primary:hover:not(:disabled) {
+    background: var(--doori-navy-400);
+    border-color: var(--doori-navy-400);
+  }
+  .btn--ready:hover:not(:disabled),
+  .btn--ring:hover:not(:disabled) {
+    background: var(--doori-coral-400);
+  }
+  .btn--link:hover:not(:disabled) {
+    background: transparent;
+    border-color: transparent;
+    text-decoration: underline;
+  }
+}
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  background: var(--doori-neutral-100);
+  border-color: var(--doori-neutral-200);
+  color: var(--doori-neutral-500);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .btn--primary {
+  --edge: var(--doori-aqua-500);
   background: var(--doori-button-primary-bg);
+  border-color: var(--doori-button-primary-bg);
   color: var(--doori-button-primary-text);
 }
 
 /* Coral = "ready" only. */
 .btn--ready {
+  --edge: var(--doori-coral-700);
   background: var(--doori-button-ring-bg);
   border-color: var(--doori-button-ring-bg);
   color: var(--doori-button-ring-text);
-  font-weight: 700;
 }
 
 .btn--link {
   border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   color: var(--doori-link);
 }
 
@@ -126,6 +167,7 @@ h2,
 }
 
 .btn--ring {
+  --edge: var(--doori-navy-500);
   background: var(--doori-button-ring-bg);
   border-color: var(--doori-navy-500);
   color: var(--doori-button-ring-text);
@@ -373,15 +415,12 @@ h2,
 }
 
 .btn--big {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  min-height: 56px;
   gap: 10px;
-  box-shadow: 0 8px 20px rgba(16, 42, 67, 0.22);
+  border-radius: 18px;
 }
 
 .btn--ring {
-  box-shadow: 0 10px 26px rgba(255, 90, 60, 0.45);
   border-radius: 999px;
 }
 
@@ -443,11 +482,6 @@ h2,
   max-width: 28rem;
 }
 
-.venue-links .btn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
 
 .powered {
   margin-top: 12px;
@@ -641,8 +675,6 @@ h2,
 .venue-links .btn {
   justify-content: flex-start;
   gap: 12px;
-  border-color: var(--doori-aqua-200);
-  box-shadow: 0 4px 12px rgba(16, 42, 67, 0.06);
 }
 
 .notfound {

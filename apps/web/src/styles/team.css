@@ -10,6 +10,10 @@
   font-size: 1rem;
 }
 
+.team .iconbtn {
+  border-color: var(--doori-aqua-200);
+}
+
 .team__add {
   margin-top: 10px;
 }

@@ -330,14 +330,6 @@ body:has(.staff) {
   inset-inline-end: -11px;
 }
 
-.order__actions .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 14px;
-}
-
 .order__actions .order__main {
   flex: 1 1 100%;
   min-height: 56px;
@@ -347,20 +339,17 @@ body:has(.staff) {
 
 .order__done {
   flex: 1;
-  border-color: var(--doori-navy-100);
 }
 
 .order__qr {
   flex: none;
   width: 52px;
   padding: 0;
-  border-color: var(--doori-navy-100);
 }
 
 /* Ready: the finishing button takes the row, next to the QR. */
 .order--ready .order__actions .order__main {
   flex: 1;
-  border-color: var(--doori-navy-500);
 }
 
 /* Ready = the only place coral is used on this screen. */
@@ -445,10 +434,6 @@ body:has(.staff) {
 .order:nth-child(2) { animation-delay: 0.05s; }
 .order:nth-child(3) { animation-delay: 0.1s; }
 .order:nth-child(4) { animation-delay: 0.15s; }
-
-.btn--ready {
-  box-shadow: 0 6px 16px rgba(255, 90, 60, 0.35);
-}
 
 .create input {
   box-shadow: inset 0 2px 4px rgba(16, 42, 67, 0.06);

@@ -11,6 +11,7 @@ import { CupIcon } from './CupIcon';
 import { Loader } from './Loader';
 import { OrderCard } from './OrderCard';
 import { applyOrderUpdate } from './staffOrders';
+import { Icon } from './Icon';
 
 /** Staff screen: create an order (shows a big QR), then mark ready / collected. */
 export default function StaffPage() {
@@ -162,6 +163,7 @@ export default function StaffPage() {
             onChange={(e) => setNumber(e.target.value)}
           />
           <button type="submit" className="btn btn--primary btn--big" disabled={busy || !number.trim() || branch?.blocked}>
+            <Icon name="plus" />
             أنشئ
           </button>
         </div>

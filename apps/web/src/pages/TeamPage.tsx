@@ -72,6 +72,7 @@ function CashierCard({ cashier, branches, run }: { cashier: Cashier; branches: B
       {pin === null ? (
         <div className="member__actions">
           <button type="button" className="btn" onClick={() => setPin('')}>
+            <Icon name="key" />
             رمز جديد
           </button>
           <button
@@ -79,6 +80,7 @@ function CashierCard({ cashier, branches, run }: { cashier: Cashier; branches: B
             className="btn"
             onClick={() => void run(() => api.updateCashier(cashier.id, { active: !cashier.active }), cashier.active ? 'تم الإيقاف' : 'تم التفعيل')}
           >
+            <Icon name="power" />
             {cashier.active ? 'أوقف' : 'فعّل'}
           </button>
         </div>
@@ -90,6 +92,7 @@ function CashierCard({ cashier, branches, run }: { cashier: Cashier; branches: B
           </label>
           <div className="member__actions">
             <button type="submit" className="btn btn--primary">
+              <Icon name="check" />
               احفظ الرمز
             </button>
             <button type="button" className="btn" onClick={() => setPin(null)}>
@@ -131,6 +134,7 @@ function BranchCard({ branch, run }: { branch: BranchSubscription; run: Run }) {
           </label>
           <div className="member__actions">
             <button type="submit" className="btn btn--primary">
+              <Icon name="check" />
               احفظ
             </button>
             <button type="button" className="btn" onClick={() => setName(null)}>
@@ -234,7 +238,8 @@ export default function TeamPage() {
               <h2>الكاشير ({cashiers.length})</h2>
               {!form && (
                 <button type="button" className="btn btn--primary" onClick={() => setForm(EMPTY)}>
-                  + كاشير جديد
+                  <Icon name="plus" />
+                  كاشير جديد
                 </button>
               )}
             </div>
@@ -276,6 +281,7 @@ export default function TeamPage() {
                 )}
                 <div className="member__actions">
                   <button type="submit" className="btn btn--primary">
+                    <Icon name="plus" />
                     أضف الكاشير
                   </button>
                   <button type="button" className="btn" onClick={() => setForm(null)}>

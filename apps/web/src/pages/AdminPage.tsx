@@ -139,6 +139,7 @@ export default function AdminPage() {
           </p>
           <div className="admin__actions">
             <button type="button" className="btn btn--primary" onClick={() => void navigator.clipboard?.writeText(secret.password)}>
+              <Icon name="copy" />
               انسخ كلمة السر
             </button>
             <button type="button" className="btn" onClick={() => setSecret(null)}>
@@ -187,9 +188,11 @@ export default function AdminPage() {
                 {r.status === 'pending' && (
                   <div className="admin__actions">
                     <button type="button" className="btn btn--primary" onClick={() => void approve(r)}>
+                      <Icon name="check" />
                       وافق وأنشئ الحساب
                     </button>
                     <button type="button" className="btn" onClick={() => void run(() => api.admin.reject(r.id))}>
+                      <Icon name="close" />
                       ارفض
                     </button>
                   </div>
@@ -227,14 +230,17 @@ export default function AdminPage() {
               <div className="admin__actions">
                 {v.ownerEmail ? (
                   <button type="button" className="btn" onClick={() => void resetPassword(v)}>
+                    <Icon name="key" />
                     كلمة سر جديدة
                   </button>
                 ) : (
                   <button type="button" className="btn btn--primary" onClick={() => addOwner(v)}>
+                    <Icon name="plus" />
                     أضف مستخدم
                   </button>
                 )}
                 <button type="button" className="btn" onClick={() => void run(() => api.admin.setActive(v.id, !v.active))}>
+                  <Icon name="power" />
                   {v.active ? 'أوقف' : 'فعّل'}
                 </button>
               </div>
@@ -259,6 +265,7 @@ export default function AdminPage() {
             <input value={form.slug} placeholder="cafe-noor" onChange={(e) => setForm({ ...form, slug: e.target.value })} dir="ltr" />
           </label>
           <button type="submit" className="btn btn--primary btn--big">
+            <Icon name="plus" />
             أنشئ
           </button>
         </form>
