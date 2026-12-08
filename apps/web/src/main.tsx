@@ -6,9 +6,12 @@ import '../../../brand/tokens.css';
 import '@fontsource/baloo-bhaijaan-2/arabic-700.css';
 import './styles/base.css';
 import { App } from './App';
+import { ErrorBoundary } from './ErrorBoundary';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

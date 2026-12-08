@@ -46,6 +46,8 @@ export default function StaffPage() {
 
   useEffect(() => {
     load();
+    // Fetched now, so a deployment during the shift cannot take the QR code away.
+    void import('qrcode').catch(() => undefined);
     api
       .config()
       .then((c) => setBaseUrl(c.publicWebUrl))
